@@ -1431,6 +1431,18 @@ section.contact-us .right-info ul li span {
   border-top: 1px solid rgba(250,250,250,0.15);
   padding: 50px 0px;
 }
+.footer ul {
+  margin-bottom: 12px;
+}
+.footer ul li {
+  display: inline-block;
+  margin: 0 12px;
+}
+.footer ul li a {
+  color: #f5a425;
+  font-size: 14px;
+  text-transform: uppercase;
+}
 .footer p {
   text-transform: uppercase;
   font-size: 14px;

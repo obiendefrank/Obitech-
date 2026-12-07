@@ -5,7 +5,12 @@ const vitufe = document.querySelectorAll('.btn-siri');
 vitufe.forEach(kitufe => {
     kitufe.addEventListener('click', function() {
         const url = this.getAttribute('data-href');
-        window.open(url, '_blank');
+        if (!url) return;
+        if (!/^https?:\/\//i.test(url)) {
+            window.location.href = url;
+        } else {
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
     });
 });
 function tengenezaUa() {

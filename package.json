@@ -1,0 +1,15 @@
+{
+  "name": "obitech-hub",
+  "version": "1.0.0",
+  "description": "Home of tech skills and cyber security Services/Ethical Hacking",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -e \"console.log('Static site ready')\"",
+    "lint": "node --check server.js && node --check app.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

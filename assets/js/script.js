@@ -62,6 +62,7 @@
 
   // DevTools detection via window size
   function detectDevTools(){
+    if(window.self !== window.top) return;
     const threshold=160;
     if(window.outerWidth-window.innerWidth>threshold || window.outerHeight-window.innerHeight>threshold){
       showWarning("Access Denied: Close DevTools");

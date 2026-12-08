@@ -193,9 +193,10 @@
 	      
 	        var target = this.hash,
 	        menu = target;
-	       	var target = $(this.hash);
+	        var $target = $(this.hash);
+	        if (!$target.length || !$target.offset()) return;
 	        $('html, body').stop().animate({
-	            scrollTop: (target.offset().top) - 79
+	            scrollTop: ($target.offset().top) - 79
 	        }, 500, 'swing', function () {
 	            window.location.hash = target;
 	            $(document).on("scroll", onScroll);
@@ -281,11 +282,15 @@
 
 
 	function visible(partial) {
-        var $t = partial,
-            $w = jQuery(window),
+        var $t = partial;
+        if (!$t || !$t.length) return false;
+        var offset = $t.offset();
+        if (!offset) return false;
+
+        var $w = jQuery(window),
             viewTop = $w.scrollTop(),
             viewBottom = viewTop + $w.height(),
-            _top = $t.offset().top,
+            _top = offset.top,
             _bottom = _top + $t.height(),
             compareTop = partial === true ? _bottom : _top,
             compareBottom = partial === true ? _top : _bottom;
@@ -295,12 +300,14 @@
     }
 
     $(window).scroll(function() {
+        var $digits = $('.count-digit');
+        if (!$digits.length) return;
 
-        if (visible($('.count-digit'))) {
-            if ($('.count-digit').hasClass('counter-loaded')) return;
-            $('.count-digit').addClass('counter-loaded');
+        if (visible($digits.first())) {
+            if ($digits.hasClass('counter-loaded')) return;
+            $digits.addClass('counter-loaded');
 
-            $('.count-digit').each(function() {
+            $digits.each(function() {
                 var $this = $(this);
                 jQuery({
                     Counter: 0
@@ -315,7 +322,7 @@
                 });
             });
         }
-    })
+    });
 
 
 })(window.jQuery);

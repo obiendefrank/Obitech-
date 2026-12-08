@@ -1,0 +1,252 @@
+{
+  "entities": {
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Visitor inquiry submitted via the homepage contact form.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 30
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "countryCode", "phone", "message", "status", "createdAt"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Student or program certificate showcased on data.html with recipient name and description.",
+      "type": "object",
+      "properties": {
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "issuedDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["recipientName", "title", "description", "category", "issuedDate", "ownerId", "createdAt"]
+    },
+    "NewsItem": {
+      "title": "NewsItem",
+      "description": "Admin-curated news briefing displayed alongside automated daily news on data.html.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "publishedDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "summary", "category", "source", "publishedDate", "ownerId", "createdAt"]
+    },
+    "MediaResource": {
+      "title": "MediaResource",
+      "description": "Educational video (up to 20MB) or pictorial presentation metadata published on data.html.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["video", "presentation"]
+        },
+        "mediaUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "fileSizeBytes": {
+          "type": "number"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "description", "mediaType", "mediaUrl", "ownerId", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Registered community user profile with strictly isolated PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 30
+        },
+        "category": {
+          "type": "string",
+          "enum": ["User", "Teacher", "Collaborator", "Entrepreneur", "Ethical Hacker", "Cybersecurity Specialist", "Student"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["member"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "phone", "category", "role", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin membership marker document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Contact form submissions from homepage.html."
+    },
+    "/certificates/{certId}": {
+      "schema": { "$ref": "#/entities/Certificate" },
+      "description": "Publicly visible certificates added by admin."
+    },
+    "/newsItems/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsItem" },
+      "description": "Admin-managed news items shown alongside automated daily news."
+    },
+    "/mediaResources/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaResource" },
+      "description": "Educational videos and pictorial presentations published by admin."
+    },
+    "/userAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "User account records keyed by auth UID."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin UID registry."
+    }
+  }
+}

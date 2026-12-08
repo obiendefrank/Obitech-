@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="description" content="OBITECH-HUB Admin Dashboard for managing certificates, daily news, educational videos (up to 20MB), pictorial presentations, and contact messages.">
+    <meta name="author" content="OBITECH-HUB">
+    <meta name="robots" content="noindex, nofollow">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <title>Admin Dashboard | OBITECH-HUB</title>
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
+    <link rel="shortcut icon" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/favicon.png">
+
+    <!-- Bootstrap core CSS -->
+    <link href="vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Additional CSS Files -->
+    <link rel="stylesheet" href="assets/css/fontawesome.css">
+    <link rel="stylesheet" href="assets/css/obi-edu-meeting.css?v=20261204">
+    <link rel="stylesheet" href="assets/css/owl.css">
+    <link rel="stylesheet" href="assets/css/lightbox.css">
+    <script>(function(){try{var t=localStorage.getItem('obitech_theme');document.documentElement.classList.add(t==='dark'?'obi-dark':'obi-light');}catch(e){}})();</script>
+  </head>
+
+<body>
+  <!-- Sub Header -->
+  <div class="sub-header">
+    <div class="container">
+      <div class="row">
+        <div class="col-lg-8 col-sm-8">
+          <div class="left-content">
+            <p>OBITECH-HUB — Administrative Control Center</p>
+          </div>
+        </div>
+        <div class="col-lg-4 col-sm-4">
+          <div class="right-icons">
+            <ul>
+              <li><a href="homepage.html" title="Website Home"><i class="fa fa-home"></i></a></li>
+              <li><a href="data.html" title="View Data Hub"><i class="fa fa-database"></i></a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ***** Header Area Start ***** -->
+  <header class="header-area header-sticky">
+      <div class="container">
+          <div class="row">
+              <div class="col-12">
+                  <nav class="main-nav">
+                      <a href="homepage.html" class="logo">
+                          OBITECH-HUB
+                      </a>
+                      <ul class="nav">
+                          <li><a href="homepage.html">Home</a></li>
+                          <li><a href="Events.html">Services</a></li>
+                          <li><a href="data.html">Data Hub</a></li>
+                          <li class="has-sub">
+                              <a href="javascript:void(0)">Pages</a>
+                              <ul class="sub-menu">
+                                  <li><a href="Event-details.html">Services Details</a></li>
+                                  <li><a href="terms-and-conditions.html">Terms &amp; Conditions</a></li>
+                                  <li><a href="privacy-policy.html">Privacy Policy</a></li>
+                              </ul>
+                          </li>
+                          <li><a href="admin.html" class="active">Admin</a></li>
+                      </ul>
+                      <a class="menu-trigger">
+                          <span>Menu</span>
+                      </a>
+                  </nav>
+              </div>
+          </div>
+      </div>
+  </header>
+  <!-- ***** Header Area End ***** -->
+
+  <section class="heading-page header-text" id="top">
+    <div class="container">
+      <div class="row">
+        <div class="col-lg-12">
+          <h6>Restricted Management Portal</h6>
+          <h2>Admin Dashboard</h2>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="Events-page" id="admin-section">
+    <div class="container">
+
+      <!-- Admin Login Gate (Shown if not verified yet) -->
+      <div id="admin-login-gate" class="hub-section-card" style="max-width: 560px; margin: 0 auto 36px;">
+        <div class="hub-section-header">
+          <div>
+            <h3>Admin Verification</h3>
+            <p>Sign in with your authorized OBITECH-HUB admin credentials to manage content.</p>
+          </div>
+          <span class="hub-badge">Admin Only</span>
+        </div>
+
+        <form id="admin-gate-form" class="admin-panel-form" novalidate>
+          <label for="admin-gate-email" class="form-label" style="font-size: 13px; font-weight: 600;">Admin Email / Identifier</label>
+          <input type="text" id="admin-gate-email" placeholder="Enter admin email identifier" autocomplete="username" required>
+
+          <label for="admin-gate-phone" class="form-label" style="font-size: 13px; font-weight: 600;">Admin Phone Number</label>
+          <input type="tel" id="admin-gate-phone" placeholder="+254..." autocomplete="tel" required>
+
+          <label for="admin-gate-password" class="form-label" style="font-size: 13px; font-weight: 600;">Admin Password</label>
+          <input type="password" id="admin-gate-password" placeholder="Enter admin password" autocomplete="current-password" required>
+
+          <div id="admin-gate-alert" style="font-size: 13px; margin-bottom: 12px;"></div>
+          <button type="submit" id="admin-gate-submit" class="admin-btn-primary" style="width: 100%;">Unlock Admin Dashboard</button>
+        </form>
+      </div>
+
+      <!-- Unlocked Admin Dashboard -->
+      <div id="admin-workspace" style="display: none;">
+
+        <!-- Top Stats & Actions -->
+        <div class="hub-section-card">
+          <div class="hub-section-header">
+            <div>
+              <h3>Dashboard Overview</h3>
+              <p id="admin-identity-label">Signed in as OBITECH Administrator</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+              <a href="data.html" class="admin-btn-secondary" style="text-decoration: none;">Preview data.html</a>
+              <button type="button" id="admin-logout-btn" class="admin-btn-danger" style="padding: 10px 20px; border-radius: 24px;">Sign Out</button>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-3 col-6">
+              <div class="admin-stat-box">
+                <strong id="stat-certs">0</strong>
+                <span>Certificates</span>
+              </div>
+            </div>
+            <div class="col-md-3 col-6">
+              <div class="admin-stat-box">
+                <strong id="stat-news">0</strong>
+                <span>Custom News</span>
+              </div>
+            </div>
+            <div class="col-md-3 col-6">
+              <div class="admin-stat-box">
+                <strong id="stat-media">0</strong>
+                <span>Videos &amp; Slides</span>
+              </div>
+            </div>
+            <div class="col-md-3 col-6">
+              <div class="admin-stat-box">
+                <strong id="stat-messages">0</strong>
+                <span>Contact Inquiries</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. Certificates Management -->
+        <div class="hub-section-card">
+          <div class="hub-section-header">
+            <div>
+              <h3>Manage Certificates</h3>
+              <p>Add certificates displaying the recipient name at the bottom and a short description on data.html.</p>
+            </div>
+            <span class="hub-badge">Certificates</span>
+          </div>
+
+          <form id="admin-cert-form" class="admin-panel-form mb-4">
+            <div class="row">
+              <div class="col-md-6">
+                <label for="admin-cert-recipient" class="form-label" style="font-size: 13px; font-weight: 600;">Recipient Name (Displayed at Bottom)</label>
+                <input type="text" id="admin-cert-recipient" placeholder="Full recipient name" maxlength="120" required>
+              </div>
+              <div class="col-md-6">
+                <label for="admin-cert-title" class="form-label" style="font-size: 13px; font-weight: 600;">Certificate Title</label>
+                <input type="text" id="admin-cert-title" placeholder="e.g. Ethical Hacking Mastery" maxlength="150" required>
+              </div>
+              <div class="col-md-6">
+                <label for="admin-cert-category" class="form-label" style="font-size: 13px; font-weight: 600;">Category / Course</label>
+                <input type="text" id="admin-cert-category" placeholder="e.g. Cybersecurity &amp; Digital Forensics" maxlength="80" required>
+              </div>
+              <div class="col-md-6">
+                <label for="admin-cert-image" class="form-label" style="font-size: 13px; font-weight: 600;">Optional Image URL (https://)</label>
+                <input type="url" id="admin-cert-image" placeholder="https://example.com/badge.png" maxlength="1000">
+              </div>
+              <div class="col-12">
+                <label for="admin-cert-desc" class="form-label" style="font-size: 13px; font-weight: 600;">Short Description</label>
+                <textarea id="admin-cert-desc" rows="2" placeholder="Describe the skills and assessment completed..." maxlength="500" required></textarea>
+              </div>
+            </div>
+            <div id="admin-cert-status" style="font-size: 13px; margin-bottom: 10px;"></div>
+            <button type="submit" class="admin-btn-primary">Publish Certificate</button>
+          </form>
+
+          <div id="admin-cert-list" class="row g-3"></div>
+        </div>
+
+        <!-- 2. Educational Videos (up to 20MB) & Pictorial Presentations -->
+        <div class="hub-section-card">
+          <div class="hub-section-header">
+            <div>
+              <h3>Upload Educational Videos (Max 20 MB) &amp; Pictorial Presentations</h3>
+              <p>Upload MP4/WebM/OGG/MOV videos up to 20 MB or PNG/JPG/WEBP/PDF pictorial presentations.</p>
+            </div>
+            <span class="hub-badge hub-badge--gold">Max 20 MB</span>
+          </div>
+
+          <form id="admin-media-form" class="admin-panel-form mb-4">
+            <div class="row">
+              <div class="col-md-6">
+                <label for="admin-media-title" class="form-label" style="font-size: 13px; font-weight: 600;">Title</label>
+                <input type="text" id="admin-media-title" placeholder="Lesson or presentation title" maxlength="200" required>
+              </div>
+              <div class="col-md-6">
+                <label for="admin-media-type" class="form-label" style="font-size: 13px; font-weight: 600;">Type</label>
+                <select id="admin-media-type">
+                  <option value="video">Educational Video (up to 20 MB)</option>
+                  <option value="presentation">Pictorial Presentation (Image / PDF up to 20 MB)</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="admin-media-file" class="form-label" style="font-size: 13px; font-weight: 600;">Choose File (up to 20 MB)</label>
+                <input type="file" id="admin-media-file" accept="video/mp4,video/webm,video/ogg,video/quicktime,image/png,image/jpeg,image/webp,image/gif,application/pdf">
+              </div>
+              <div class="col-md-6">
+                <label for="admin-media-url" class="form-label" style="font-size: 13px; font-weight: 600;">Or External Media URL (Optional https://)</label>
+                <input type="url" id="admin-media-url" placeholder="https://example.com/lesson.mp4" maxlength="1000">
+              </div>
+              <div class="col-12">
+                <label for="admin-media-desc" class="form-label" style="font-size: 13px; font-weight: 600;">Description</label>
+                <textarea id="admin-media-desc" rows="2" placeholder="Describe what students will learn from this video or pictorial presentation..." maxlength="800" required></textarea>
+              </div>
+            </div>
+            <div id="admin-media-status" style="font-size: 13px; margin-bottom: 10px;"></div>
+            <button type="submit" class="admin-btn-primary">Upload Media Resource</button>
+          </form>
+
+          <div id="admin-media-list" class="row g-3"></div>
+        </div>
+
+        <!-- 3. News Manager -->
+        <div class="hub-section-card">
+          <div class="hub-section-header">
+            <div>
+              <h3>News &amp; Announcements</h3>
+              <p>data.html automatically displays 4 daily briefings every day; post extra admin announcements below.</p>
+            </div>
+            <span class="hub-badge">Daily + Custom News</span>
+          </div>
+
+          <form id="admin-news-form" class="admin-panel-form mb-4">
+            <div class="row">
+              <div class="col-md-6">
+                <label for="admin-news-title" class="form-label" style="font-size: 13px; font-weight: 600;">Headline</label>
+                <input type="text" id="admin-news-title" placeholder="News headline" maxlength="200" required>
+              </div>
+              <div class="col-md-3">
+                <label for="admin-news-category" class="form-label" style="font-size: 13px; font-weight: 600;">Category</label>
+                <select id="admin-news-category">
+                  <option value="Cybersecurity">Cybersecurity</option>
+                  <option value="AI & Digital Skills">AI &amp; Digital Skills</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label for="admin-news-source" class="form-label" style="font-size: 13px; font-weight: 600;">Source</label>
+                <input type="text" id="admin-news-source" value="OBITECH-HUB Editorial" maxlength="100" required>
+              </div>
+              <div class="col-12">
+                <label for="admin-news-summary" class="form-label" style="font-size: 13px; font-weight: 600;">Summary</label>
+                <textarea id="admin-news-summary" rows="2" placeholder="Write the news briefing summary..." maxlength="1000" required></textarea>
+              </div>
+            </div>
+            <div id="admin-news-status" style="font-size: 13px; margin-bottom: 10px;"></div>
+            <button type="submit" class="admin-btn-primary">Publish News Item</button>
+          </form>
+
+          <div id="admin-news-list" class="row g-3"></div>
+        </div>
+
+        <!-- 4. Firebase Contact Form Messages -->
+        <div class="hub-section-card">
+          <div class="hub-section-header">
+            <div>
+              <h3>Firebase Contact Inquiries</h3>
+              <p>Review messages submitted by visitors from the Contact Us form on homepage.html.</p>
+            </div>
+            <button type="button" id="admin-fb-connect-btn" class="admin-btn-secondary">Connect Firebase Admin</button>
+          </div>
+
+          <div id="admin-fb-status" style="font-size: 13px; color: #475569; margin-bottom: 14px;">
+            Click "Connect Firebase Admin" and sign in with your authorized Google admin account to read and manage saved contact inquiries.
+          </div>
+
+          <div id="admin-messages-list" class="row g-3"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="footer">
+      <ul class="footer-legal-links">
+        <li><a href="terms-and-conditions.html">Terms and Conditions</a></li>
+        <li><a href="privacy-policy.html">Privacy Policy</a></li>
+        <li><a href="/sitemap.xml?download=1" download="sitemap.xml">Sitemap</a></li>
+      </ul>
+      <p>Copyright © 2020-2027 Ob-itech hub. All Rights Reserved.</p>
+    </div>
+  </section>
+
+  <!-- Scripts -->
+  <script src="vendor/jquery/jquery.min.js"></script>
+  <script src="vendor/bootstrap/js/bootstrap.min.js"></script>
+  <script src="assets/js/isotope.min.js"></script>
+  <script src="assets/js/owl-carousel.js"></script>
+  <script src="assets/js/lightbox.js"></script>
+  <script src="assets/js/tabs.js"></script>
+  <script src="assets/js/video.js"></script>
+  <script src="assets/js/slick-slider.js"></script>
+  <script src="assets/js/custom.js"></script>
+  <script src="assets/js/admin-dashboard.js?v=20261207" defer></script>
+</body>
+
+</html>

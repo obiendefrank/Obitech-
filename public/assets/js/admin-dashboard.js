@@ -1,0 +1,563 @@
+(function () {
+  const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
+  let inMemoryAdminToken = '';
+  let fbContext = null;
+
+  function buildAuthHeaders(extra) {
+    const headers = Object.assign({ 'X-Requested-With': 'XMLHttpRequest' }, extra || {});
+    if (inMemoryAdminToken) {
+      headers.Authorization = 'Bearer ' + inMemoryAdminToken;
+    }
+    return headers;
+  }
+
+  function isSafeAssetUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    return /^(\/uploads\/|assets\/|https?:\/\/)/i.test(url.trim());
+  }
+
+  document.addEventListener('DOMContentLoaded', async function () {
+    const loginGate = document.getElementById('admin-login-gate');
+    const workspace = document.getElementById('admin-workspace');
+    const gateForm = document.getElementById('admin-gate-form');
+    const gateAlert = document.getElementById('admin-gate-alert');
+    const logoutBtn = document.getElementById('admin-logout-btn');
+
+    const statCerts = document.getElementById('stat-certs');
+    const statNews = document.getElementById('stat-news');
+    const statMedia = document.getElementById('stat-media');
+    const statMessages = document.getElementById('stat-messages');
+
+    const certForm = document.getElementById('admin-cert-form');
+    const certStatus = document.getElementById('admin-cert-status');
+    const certList = document.getElementById('admin-cert-list');
+
+    const mediaForm = document.getElementById('admin-media-form');
+    const mediaStatus = document.getElementById('admin-media-status');
+    const mediaList = document.getElementById('admin-media-list');
+
+    const newsForm = document.getElementById('admin-news-form');
+    const newsStatus = document.getElementById('admin-news-status');
+    const newsList = document.getElementById('admin-news-list');
+
+    const fbConnectBtn = document.getElementById('admin-fb-connect-btn');
+    const fbStatus = document.getElementById('admin-fb-status');
+    const messagesList = document.getElementById('admin-messages-list');
+
+    function setGateState(authenticated) {
+      if (loginGate) loginGate.style.display = authenticated ? 'none' : 'block';
+      if (workspace) workspace.style.display = authenticated ? 'block' : 'none';
+    }
+
+    async function checkSession() {
+      try {
+        const resp = await fetch('/api/admin-session', {
+          headers: buildAuthHeaders(),
+          credentials: 'same-origin'
+        });
+        if (resp.ok) {
+          const d = await resp.json();
+          if (d && d.authenticated) {
+            setGateState(true);
+            await refreshAll();
+            return true;
+          }
+        }
+      } catch {
+        // Not authenticated
+      }
+      setGateState(false);
+      return false;
+    }
+
+    async function refreshAll() {
+      let certs = [];
+      let news = [];
+      let media = [];
+
+      try {
+        const resp = await fetch('/api/hub-data', { credentials: 'same-origin' });
+        if (resp.ok) {
+          const d = await resp.json();
+          certs = Array.isArray(d.certificates) ? d.certificates : [];
+          news = Array.isArray(d.newsItems) ? d.newsItems : [];
+          media = Array.isArray(d.mediaResources) ? d.mediaResources : [];
+        }
+      } catch {
+        // ignore
+      }
+
+      if (statCerts) statCerts.textContent = String(certs.length);
+      if (statNews) statNews.textContent = String(news.length);
+      if (statMedia) statMedia.textContent = String(media.length);
+
+      renderCertList(certs);
+      renderNewsList(news);
+      renderMediaList(media);
+
+      if (fbContext && fbContext.auth && fbContext.auth.currentUser) {
+        await loadFirestoreMessages();
+      }
+    }
+
+    function renderCertList(certs) {
+      if (!certList) return;
+      certList.textContent = '';
+      if (!certs.length) {
+        const p = document.createElement('p');
+        p.style.color = '#64748b';
+        p.textContent = 'No admin certificates added yet.';
+        certList.appendChild(p);
+        return;
+      }
+
+      certs.forEach((cert) => {
+        const col = document.createElement('div');
+        col.className = 'col-md-6';
+        const box = document.createElement('div');
+        box.className = 'news-card';
+
+        const h4 = document.createElement('h4');
+        h4.textContent = cert.title || '';
+        const rec = document.createElement('p');
+        rec.style.fontWeight = '700';
+        rec.style.color = '#a12c2f';
+        rec.textContent = 'Bottom Name: ' + (cert.recipientName || '');
+        const desc = document.createElement('p');
+        desc.textContent = cert.description || '';
+
+        const actions = document.createElement('div');
+        actions.className = 'news-card-footer';
+        const dt = document.createElement('span');
+        dt.textContent = cert.issuedDate || '';
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'admin-btn-danger';
+        del.textContent = 'Delete';
+        del.addEventListener('click', async function () {
+          await fetch('/api/certificates/' + encodeURIComponent(cert.id), {
+            method: 'DELETE',
+            headers: buildAuthHeaders(),
+            credentials: 'same-origin'
+          });
+          await refreshAll();
+        });
+        actions.appendChild(dt);
+        actions.appendChild(del);
+
+        box.appendChild(h4);
+        box.appendChild(rec);
+        box.appendChild(desc);
+        box.appendChild(actions);
+        col.appendChild(box);
+        certList.appendChild(col);
+      });
+    }
+
+    function renderNewsList(news) {
+      if (!newsList) return;
+      newsList.textContent = '';
+      if (!news.length) {
+        const p = document.createElement('p');
+        p.style.color = '#64748b';
+        p.textContent = 'No custom news posted yet (4 daily briefings remain automated on data.html).';
+        newsList.appendChild(p);
+        return;
+      }
+
+      news.forEach((item) => {
+        const col = document.createElement('div');
+        col.className = 'col-md-6';
+        const box = document.createElement('div');
+        box.className = 'news-card';
+
+        const tag = document.createElement('span');
+        tag.className = 'news-card-tag';
+        tag.textContent = item.category || '';
+        const h4 = document.createElement('h4');
+        h4.textContent = item.title || '';
+        const p = document.createElement('p');
+        p.textContent = item.summary || '';
+
+        const actions = document.createElement('div');
+        actions.className = 'news-card-footer';
+        const dt = document.createElement('span');
+        dt.textContent = (item.source || '') + ' · ' + (item.publishedDate || '');
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'admin-btn-danger';
+        del.textContent = 'Delete';
+        del.addEventListener('click', async function () {
+          await fetch('/api/news/' + encodeURIComponent(item.id), {
+            method: 'DELETE',
+            headers: buildAuthHeaders(),
+            credentials: 'same-origin'
+          });
+          await refreshAll();
+        });
+        actions.appendChild(dt);
+        actions.appendChild(del);
+
+        box.appendChild(tag);
+        box.appendChild(h4);
+        box.appendChild(p);
+        box.appendChild(actions);
+        col.appendChild(box);
+        newsList.appendChild(col);
+      });
+    }
+
+    function renderMediaList(media) {
+      if (!mediaList) return;
+      mediaList.textContent = '';
+      if (!media.length) {
+        const p = document.createElement('p');
+        p.style.color = '#64748b';
+        p.textContent = 'No videos or pictorial presentations uploaded yet.';
+        mediaList.appendChild(p);
+        return;
+      }
+
+      media.forEach((item) => {
+        const col = document.createElement('div');
+        col.className = 'col-md-6';
+        const box = document.createElement('div');
+        box.className = 'news-card';
+
+        const tag = document.createElement('span');
+        tag.className = 'news-card-tag';
+        tag.textContent = item.mediaType === 'video' ? 'Video' : 'Pictorial Presentation';
+        const h4 = document.createElement('h4');
+        h4.textContent = item.title || '';
+        const p = document.createElement('p');
+        p.textContent = item.description || '';
+
+        const actions = document.createElement('div');
+        actions.className = 'news-card-footer';
+
+        const left = document.createElement('span');
+        const sizeMb = item.fileSizeBytes ? (Number(item.fileSizeBytes) / (1024 * 1024)).toFixed(2) + ' MB' : 'External';
+        left.textContent = sizeMb;
+
+        const rightWrap = document.createElement('div');
+        rightWrap.className = 'd-flex gap-2 align-items-center';
+        if (isSafeAssetUrl(item.mediaUrl)) {
+          const openA = document.createElement('a');
+          openA.href = item.mediaUrl.trim();
+          openA.target = '_blank';
+          openA.rel = 'noopener noreferrer';
+          openA.textContent = 'Open';
+          openA.style.fontWeight = '600';
+          rightWrap.appendChild(openA);
+        }
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'admin-btn-danger';
+        del.textContent = 'Delete';
+        del.addEventListener('click', async function () {
+          await fetch('/api/media/' + encodeURIComponent(item.id), {
+            method: 'DELETE',
+            headers: buildAuthHeaders(),
+            credentials: 'same-origin'
+          });
+          await refreshAll();
+        });
+        rightWrap.appendChild(del);
+
+        actions.appendChild(left);
+        actions.appendChild(rightWrap);
+
+        box.appendChild(tag);
+        box.appendChild(h4);
+        box.appendChild(p);
+        box.appendChild(actions);
+        col.appendChild(box);
+        mediaList.appendChild(col);
+      });
+    }
+
+    async function loadFirestoreMessages() {
+      if (!fbContext || !messagesList) return;
+      const { fb, db, auth } = fbContext;
+      try {
+        const snap = await fb.getDocs(
+          fb.query(fb.collection(db, 'contactMessages'), fb.orderBy('createdAt', 'desc'), fb.limit(50))
+        );
+        const rows = [];
+        snap.forEach((docSnap) => rows.push({ id: docSnap.id, ...docSnap.data() }));
+        if (statMessages) statMessages.textContent = String(rows.length);
+        if (fbStatus) {
+          fbStatus.style.color = '#059669';
+          fbStatus.textContent = 'Connected to Firebase (' + (auth.currentUser ? auth.currentUser.email : '') + '). Showing ' + rows.length + ' contact inquiries.';
+        }
+
+        messagesList.textContent = '';
+        if (!rows.length) {
+          const p = document.createElement('p');
+          p.style.color = '#64748b';
+          p.textContent = 'No contact messages found in Firebase yet.';
+          messagesList.appendChild(p);
+          return;
+        }
+
+        rows.forEach((msg) => {
+          const col = document.createElement('div');
+          col.className = 'col-md-6';
+          const box = document.createElement('div');
+          box.className = 'news-card';
+
+          const tag = document.createElement('span');
+          tag.className = 'news-card-tag';
+          tag.textContent = 'Status: ' + (msg.status || 'new');
+
+          const h4 = document.createElement('h4');
+          h4.textContent = (msg.email || '') + ' (' + (msg.phone || '') + ')';
+
+          const body = document.createElement('p');
+          body.textContent = msg.message || '';
+
+          const footer = document.createElement('div');
+          footer.className = 'news-card-footer';
+
+          const markBtn = document.createElement('button');
+          markBtn.type = 'button';
+          markBtn.className = 'admin-btn-secondary';
+          markBtn.style.padding = '5px 12px';
+          markBtn.style.fontSize = '12px';
+          markBtn.textContent = msg.status === 'resolved' ? 'Mark Reviewed' : 'Mark Resolved';
+          markBtn.addEventListener('click', async function () {
+            const nextStatus = msg.status === 'resolved' ? 'reviewed' : 'resolved';
+            await fb.updateDoc(fb.doc(db, 'contactMessages', msg.id), { status: nextStatus });
+            await loadFirestoreMessages();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'admin-btn-danger';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', async function () {
+            await fb.deleteDoc(fb.doc(db, 'contactMessages', msg.id));
+            await loadFirestoreMessages();
+          });
+
+          footer.appendChild(markBtn);
+          footer.appendChild(delBtn);
+
+          box.appendChild(tag);
+          box.appendChild(h4);
+          box.appendChild(body);
+          box.appendChild(footer);
+          col.appendChild(box);
+          messagesList.appendChild(col);
+        });
+      } catch (err) {
+        if (fbStatus) {
+          fbStatus.style.color = '#dc2626';
+          fbStatus.textContent = 'Firebase Admin authorization required to read contact inquiries. Sign in with the authorized admin Google account.';
+        }
+        console.error('Firebase read error:', err);
+      }
+    }
+
+    if (gateForm) {
+      gateForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (gateAlert) gateAlert.textContent = '';
+        const email = document.getElementById('admin-gate-email').value.trim();
+        const phone = document.getElementById('admin-gate-phone').value.trim();
+        const password = document.getElementById('admin-gate-password').value;
+
+        try {
+          const resp = await fetch('/api/admin-auth', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest'
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ email, phone, password })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.isAdmin) {
+            if (gateAlert) {
+              gateAlert.style.color = '#dc2626';
+              gateAlert.textContent = data.error || 'Invalid admin credentials.';
+            }
+            return;
+          }
+          if (data.token) inMemoryAdminToken = data.token;
+          setGateState(true);
+          await refreshAll();
+        } catch {
+          if (gateAlert) {
+            gateAlert.style.color = '#dc2626';
+            gateAlert.textContent = 'Unable to verify admin credentials.';
+          }
+        }
+      });
+    }
+
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async function () {
+        inMemoryAdminToken = '';
+        await fetch('/api/admin-logout', {
+          method: 'POST',
+          headers: buildAuthHeaders(),
+          credentials: 'same-origin'
+        });
+        setGateState(false);
+      });
+    }
+
+    if (certForm) {
+      certForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const payload = {
+          recipientName: document.getElementById('admin-cert-recipient').value.trim(),
+          title: document.getElementById('admin-cert-title').value.trim(),
+          category: document.getElementById('admin-cert-category').value.trim(),
+          imageUrl: document.getElementById('admin-cert-image').value.trim(),
+          description: document.getElementById('admin-cert-desc').value.trim()
+        };
+        const resp = await fetch('/api/certificates', {
+          method: 'POST',
+          headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+          credentials: 'same-origin',
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          if (certStatus) {
+            certStatus.style.color = '#dc2626';
+            certStatus.textContent = data.error || 'Failed to publish certificate.';
+          }
+          return;
+        }
+        // Mirror to Firestore when Firebase Admin is connected
+        if (fbContext && fbContext.auth && fbContext.auth.currentUser) {
+          try {
+            const { fb, db, auth } = fbContext;
+            await fb.setDoc(fb.doc(db, 'certificates', fb.makeValidDocId('cert')), {
+              recipientName: payload.recipientName,
+              title: payload.title,
+              description: payload.description,
+              category: payload.category,
+              imageUrl: payload.imageUrl || '',
+              issuedDate: new Date().toISOString().split('T')[0],
+              ownerId: auth.currentUser.uid,
+              createdAt: fb.serverTimestamp()
+            });
+          } catch {
+            // Express record still persisted
+          }
+        }
+        certForm.reset();
+        if (certStatus) {
+          certStatus.style.color = '#059669';
+          certStatus.textContent = 'Certificate published!';
+        }
+        await refreshAll();
+      });
+    }
+
+    if (mediaForm) {
+      mediaForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const fileEl = document.getElementById('admin-media-file');
+        const file = fileEl && fileEl.files ? fileEl.files[0] : null;
+        if (file && file.size > MAX_MEDIA_BYTES) {
+          if (mediaStatus) {
+            mediaStatus.style.color = '#dc2626';
+            mediaStatus.textContent = 'File exceeds the 20 MB maximum upload size.';
+          }
+          return;
+        }
+        const fd = new FormData();
+        fd.append('title', document.getElementById('admin-media-title').value.trim());
+        fd.append('mediaType', document.getElementById('admin-media-type').value);
+        fd.append('description', document.getElementById('admin-media-desc').value.trim());
+        const extUrl = document.getElementById('admin-media-url').value.trim();
+        if (extUrl) fd.append('externalUrl', extUrl);
+        if (file) fd.append('file', file);
+
+        if (mediaStatus) {
+          mediaStatus.style.color = '#475569';
+          mediaStatus.textContent = 'Uploading resource...';
+        }
+        const resp = await fetch('/api/upload-media', {
+          method: 'POST',
+          headers: buildAuthHeaders(),
+          credentials: 'same-origin',
+          body: fd
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          if (mediaStatus) {
+            mediaStatus.style.color = '#dc2626';
+            mediaStatus.textContent = data.error || 'Upload failed.';
+          }
+          return;
+        }
+        mediaForm.reset();
+        if (mediaStatus) {
+          mediaStatus.style.color = '#059669';
+          mediaStatus.textContent = 'Media resource uploaded successfully!';
+        }
+        await refreshAll();
+      });
+    }
+
+    if (newsForm) {
+      newsForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const payload = {
+          title: document.getElementById('admin-news-title').value.trim(),
+          category: document.getElementById('admin-news-category').value,
+          source: document.getElementById('admin-news-source').value.trim(),
+          summary: document.getElementById('admin-news-summary').value.trim()
+        };
+        const resp = await fetch('/api/news', {
+          method: 'POST',
+          headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+          credentials: 'same-origin',
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          if (newsStatus) {
+            newsStatus.style.color = '#dc2626';
+            newsStatus.textContent = data.error || 'Failed to publish news.';
+          }
+          return;
+        }
+        newsForm.reset();
+        if (newsStatus) {
+          newsStatus.style.color = '#059669';
+          newsStatus.textContent = 'News announcement published!';
+        }
+        await refreshAll();
+      });
+    }
+
+    if (fbConnectBtn) {
+      fbConnectBtn.addEventListener('click', async function () {
+        try {
+          const fb = await import('/assets/js/firebase-client.js');
+          const { auth, db, googleProvider } = await fb.initFirebase();
+          await fb.signInWithPopup(auth, googleProvider);
+          fbContext = { fb, auth, db };
+          await loadFirestoreMessages();
+        } catch (err) {
+          if (fbStatus) {
+            fbStatus.style.color = '#dc2626';
+            fbStatus.textContent = 'Firebase Google sign-in was cancelled or blocked.';
+          }
+          console.error('Firebase connect error:', err);
+        }
+      });
+    }
+
+    await checkSession();
+  });
+})();

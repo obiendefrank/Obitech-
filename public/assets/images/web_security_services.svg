@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Website and System Security Services">
+  <defs>
+    <linearGradient id="bg9" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="60%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#3b1219"/>
+    </linearGradient>
+    <linearGradient id="waf9" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a12c2f"/>
+      <stop offset="100%" stop-color="#f5a425"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg9)"/>
+  <circle cx="620" cy="480" r="180" fill="#a12c2f" fill-opacity="0.16"/>
+  <circle cx="160" cy="120" r="150" fill="#f5a425" fill-opacity="0.08"/>
+
+  <!-- Secure Browser Window -->
+  <rect x="80" y="90" width="520" height="390" rx="18" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+  <rect x="80" y="90" width="520" height="48" rx="18" fill="#1e293b"/>
+  <rect x="80" y="120" width="520" height="18" fill="#1e293b"/>
+  <circle cx="112" cy="114" r="6" fill="#ef4444"/><circle cx="134" cy="114" r="6" fill="#f5a425"/><circle cx="156" cy="114" r="6" fill="#22c55e"/>
+  <!-- HTTPS Address Bar -->
+  <rect x="185" y="101" width="380" height="26" rx="13" fill="#0f172a"/>
+  <rect x="200" y="110" width="10" height="9" rx="2" fill="#22c55e"/>
+  <text x="220" y="119" fill="#cbd5e1" font-family="Poppins, Arial, sans-serif" font-size="12">https://secured-app.obitech-hub.com</text>
+
+  <!-- Code & WAF Inspection Window Inside Browser -->
+  <rect x="108" y="162" width="290" height="200" rx="12" fill="#0b1120" stroke="#334155"/>
+  <text x="126" y="192" fill="#f5a425" font-family="monospace" font-size="13">&lt;security-policy active="true"&gt;</text>
+  <text x="140" y="220" fill="#38bdf8" font-family="monospace" font-size="13">WAF: ENABLED</text>
+  <text x="140" y="248" fill="#22c55e" font-family="monospace" font-size="13">SQLi / XSS Filter: PASS</text>
+  <text x="140" y="276" fill="#22c55e" font-family="monospace" font-size="13">Malware Scan: 0 Threats</text>
+  <text x="140" y="304" fill="#cbd5e1" font-family="monospace" font-size="13">TLS 1.3 + HSTS: ACTIVE</text>
+  <text x="126" y="334" fill="#f5a425" font-family="monospace" font-size="13">&lt;/security-policy&gt;</text>
+
+  <!-- Status Pills Bottom of Browser -->
+  <rect x="108" y="382" width="145" height="68" rx="12" fill="#1e293b"/>
+  <text x="180" y="410" text-anchor="middle" fill="#94a3b8" font-family="Poppins, Arial, sans-serif" font-size="12">MALWARE REMOVAL</text>
+  <text x="180" y="434" text-anchor="middle" fill="#22c55e" font-family="Poppins, Arial, sans-serif" font-size="15" font-weight="700">CLEAN</text>
+
+  <rect x="270" y="382" width="145" height="68" rx="12" fill="#1e293b"/>
+  <text x="342" y="410" text-anchor="middle" fill="#94a3b8" font-family="Poppins, Arial, sans-serif" font-size="12">UPTIME GUARD</text>
+  <text x="342" y="434" text-anchor="middle" fill="#f5a425" font-family="Poppins, Arial, sans-serif" font-size="15" font-weight="700">24/7 ACTIVE</text>
+
+  <!-- Large Overlapping Security Shield Badge -->
+  <rect x="440" y="195" width="275" height="295" rx="22" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+  <path d="M577 230 l62 24 v48 c0 40-26 70-62 86 c-36-16-62-46-62-86 v-48 z" fill="url(#waf9)"/>
+  <path d="M553 308 l16 16 32-34" stroke="#ffffff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="577" y="422" text-anchor="middle" fill="#ffffff" font-family="Poppins, Arial, sans-serif" font-size="17" font-weight="700">WEB &amp; APP SHIELD</text>
+  <text x="577" y="448" text-anchor="middle" fill="#cbd5e1" font-family="Poppins, Arial, sans-serif" font-size="13">Secure Build &amp; Protection</text>
+</svg>

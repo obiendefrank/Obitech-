@@ -1,0 +1,196 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'obicomedianobi89@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['email', 'countryCode', 'phone', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['email', 'countryCode', 'phone', 'message', 'status', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.countryCode is string && data.countryCode.size() >= 1 && data.countryCode.size() <= 16
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 2000
+        && data.status is string && data.status in ['new', 'reviewed', 'resolved']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCertificate(data) {
+      return data.keys().hasAll(['recipientName', 'title', 'description', 'category', 'issuedDate', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['recipientName', 'title', 'description', 'category', 'imageUrl', 'issuedDate', 'ownerId', 'createdAt'])
+        && data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 150
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 500
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000))
+        && data.issuedDate is string && data.issuedDate.size() >= 1 && data.issuedDate.size() <= 40
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNewsItem(data) {
+      return data.keys().hasAll(['title', 'summary', 'category', 'source', 'publishedDate', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['title', 'summary', 'category', 'source', 'publishedDate', 'ownerId', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 100
+        && data.publishedDate is string && data.publishedDate.size() >= 1 && data.publishedDate.size() <= 40
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMediaResource(data) {
+      return data.keys().hasAll(['title', 'description', 'mediaType', 'mediaUrl', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['title', 'description', 'mediaType', 'mediaUrl', 'fileName', 'fileSizeBytes', 'ownerId', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 800
+        && data.mediaType is string && data.mediaType in ['video', 'presentation']
+        && data.mediaUrl is string && data.mediaUrl.size() >= 1 && data.mediaUrl.size() <= 1000
+        && (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 255))
+        && (!('fileSizeBytes' in data) || (data.fileSizeBytes is number && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 20971520))
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserAccount(data, accountId) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'category', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'category', 'role', 'createdAt'])
+        && data.uid is string && data.uid == accountId && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30
+        && data.category is string && data.category in ['User', 'Teacher', 'Collaborator', 'Entrepreneur', 'Ethical Hacker', 'Cybersecurity Specialist', 'Student']
+        && data.role is string && data.role == 'member'
+        && data.createdAt is timestamp;
+    }
+
+    // Connection check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Contact Form messages (public create with strict validation; PII read/manage strictly admin)
+    match /contactMessages/{messageId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    // Certificates (publicly viewable showcase; admin managed)
+    match /certificates/{certId} {
+      allow get: if isValidId(certId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(certId)
+        && isValidCertificate(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(certId)
+        && isValidCertificate(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['recipientName', 'title', 'description', 'category', 'imageUrl', 'issuedDate']);
+      allow delete: if isAdmin() && isValidId(certId);
+    }
+
+    // News items (publicly viewable; admin managed)
+    match /newsItems/{newsId} {
+      allow get: if isValidId(newsId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(newsId)
+        && isValidNewsItem(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(newsId)
+        && isValidNewsItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'category', 'source', 'publishedDate']);
+      allow delete: if isAdmin() && isValidId(newsId);
+    }
+
+    // Media resources (publicly viewable; admin managed, max 20MB metadata)
+    match /mediaResources/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(mediaId)
+        && isValidMediaResource(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(mediaId)
+        && isValidMediaResource(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'mediaType', 'mediaUrl', 'fileName', 'fileSizeBytes']);
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    // User accounts (strictly isolated PII)
+    match /userAccounts/{accountId} {
+      allow get: if isValidId(accountId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == accountId));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().uid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(accountId)
+        && isValidUserAccount(incoming(), accountId)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(accountId)
+        && isValidUserAccount(incoming(), accountId)
+        && (isAdmin() || request.auth.uid == accountId)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'category']);
+      allow delete: if isAdmin() && isValidId(accountId);
+    }
+
+    // Trusted admins registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isBootstrapAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}

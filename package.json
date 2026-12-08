@@ -10,7 +10,7 @@
     "lint": "node --check server.js && node --check app.js && node --check scripts/build-public.js && node --check assets/js/contact-form.js && node --check assets/js/site-controls.js && node --check assets/js/data-hub.js && node --check assets/js/admin-dashboard.js"
   },
   "dependencies": {
-    "@firebase/eslint-plugin-security-rules": "^1.0.2",
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "eslint": "^10.2.0",
     "express": "^4.21.2",
     "multer": "^2.1.1"

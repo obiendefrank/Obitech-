@@ -26,10 +26,8 @@
 
         var $grid = $(".grid").isotope({
           itemSelector: ".all",
-          percentPosition: true,
-          masonry: {
-            columnWidth: ".all"
-          }
+          layoutMode: "fitRows",
+          percentPosition: true
         });
 
 
@@ -225,6 +223,9 @@
 
 	// Page loading animation
 	$(window).on('load', function() {
+		if ($grid && $grid.length) {
+			$grid.isotope('layout');
+		}
 		if($('.cover').length){
 			$('.cover').parallax({
 				imageSrc: $('.cover').data('image'),

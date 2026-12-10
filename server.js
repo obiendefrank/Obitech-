@@ -299,30 +299,77 @@ app.get('/api/hub-data', (req, res) => {
   });
 });
 
-// Admin-protected certificates CRUD
-app.post('/api/certificates', requireAdmin, (req, res) => {
-  const { recipientName, title, description, category, imageUrl, issuedDate } = req.body || {};
-  if (!recipientName || !description) {
-    return res.status(400).json({ error: 'Recipient name and short description are required.' });
+// Admin-protected certificates CRUD (supports picture upload or JSON payload)
+const ALLOWED_CERT_IMAGE_MIMES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif'
+]);
+
+const uploadCertImage = multer({
+  storage,
+  limits: { fileSize: 20 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (!ALLOWED_CERT_IMAGE_MIMES.has(file.mimetype)) {
+      return cb(new Error('Certificate picture must be PNG, JPG, WEBP, or GIF.'));
+    }
+    return cb(null, true);
   }
-  const data = readHubData();
-  const item = {
-    id: crypto.randomUUID(),
-    recipientName: String(recipientName).trim().slice(0, 120),
-    title: String(title || 'Certificate of Completion').trim().slice(0, 150),
-    description: String(description).trim().slice(0, 500),
-    category: String(category || 'Cybersecurity & Digital Skills').trim().slice(0, 80),
-    imageUrl: typeof imageUrl === 'string' && /^https?:\/\//i.test(imageUrl) ? imageUrl.slice(0, 1000) : '',
-    issuedDate: String(issuedDate || new Date().toISOString().split('T')[0]).slice(0, 40),
-    createdAt: new Date().toISOString()
+});
+
+app.post('/api/certificates', requireAdmin, (req, res) => {
+  const handleSave = (err) => {
+    if (err) {
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+      const msg = err.code === 'LIMIT_FILE_SIZE' ? 'Certificate image exceeds 20 MB limit.' : err.message;
+      return res.status(status).json({ error: msg });
+    }
+    const { recipientName, title, description, category, imageUrl, issuedDate } = req.body || {};
+    if (!recipientName || !description) {
+      if (req.file) fs.unlink(req.file.path, () => {});
+      return res.status(400).json({ error: 'Recipient name and short description are required.' });
+    }
+
+    let finalImageUrl = '';
+    if (req.file) {
+      finalImageUrl = `/uploads/${req.file.filename}`;
+    } else if (typeof imageUrl === 'string' && /^(\/uploads\/|https?:\/\/)/i.test(imageUrl.trim())) {
+      finalImageUrl = imageUrl.trim().slice(0, 1000);
+    }
+
+    const data = readHubData();
+    const item = {
+      id: crypto.randomUUID(),
+      recipientName: String(recipientName).trim().slice(0, 120),
+      title: String(title || 'Certificate of Completion').trim().slice(0, 150),
+      description: String(description).trim().slice(0, 500),
+      category: String(category || 'Cybersecurity & Digital Skills').trim().slice(0, 80),
+      imageUrl: finalImageUrl,
+      issuedDate: String(issuedDate || new Date().toISOString().split('T')[0]).slice(0, 40),
+      createdAt: new Date().toISOString()
+    };
+    data.certificates.unshift(item);
+    writeHubData(data);
+    return res.status(201).json({ ok: true, item });
   };
-  data.certificates.unshift(item);
-  writeHubData(data);
-  return res.status(201).json({ ok: true, item });
+
+  if (req.is('multipart/form-data')) {
+    return uploadCertImage.single('certificateImage')(req, res, handleSave);
+  }
+  return handleSave(null);
 });
 
 app.delete('/api/certificates/:id', requireAdmin, (req, res) => {
   const data = readHubData();
+  const target = data.certificates.find((c) => c.id === req.params.id);
+  if (target && target.imageUrl && target.imageUrl.startsWith('/uploads/')) {
+    const fileName = path.basename(target.imageUrl);
+    const resolved = path.resolve(UPLOADS_DIR, fileName);
+    if (resolved.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(resolved)) {
+      fs.unlink(resolved, () => {});
+    }
+  }
   data.certificates = data.certificates.filter((c) => c.id !== req.params.id);
   writeHubData(data);
   return res.json({ ok: true });

@@ -126,6 +126,19 @@
         const desc = document.createElement('p');
         desc.textContent = cert.description || '';
 
+        if (cert.imageUrl && isSafeAssetUrl(cert.imageUrl)) {
+          const thumb = document.createElement('img');
+          thumb.src = cert.imageUrl.trim();
+          thumb.alt = cert.title || 'Certificate picture';
+          thumb.style.width = '100%';
+          thumb.style.maxHeight = '140px';
+          thumb.style.objectFit = 'contain';
+          thumb.style.borderRadius = '8px';
+          thumb.style.marginBottom = '10px';
+          thumb.style.background = '#0f172a';
+          box.appendChild(thumb);
+        }
+
         const actions = document.createElement('div');
         actions.className = 'news-card-footer';
         const dt = document.createElement('span');
@@ -413,18 +426,40 @@
     if (certForm) {
       certForm.addEventListener('submit', async function (e) {
         e.preventDefault();
-        const payload = {
-          recipientName: document.getElementById('admin-cert-recipient').value.trim(),
-          title: document.getElementById('admin-cert-title').value.trim(),
-          category: document.getElementById('admin-cert-category').value.trim(),
-          imageUrl: document.getElementById('admin-cert-image').value.trim(),
-          description: document.getElementById('admin-cert-desc').value.trim()
-        };
+        const fileEl = document.getElementById('admin-cert-file');
+        const file = fileEl && fileEl.files ? fileEl.files[0] : null;
+        if (file && file.size > MAX_MEDIA_BYTES) {
+          if (certStatus) {
+            certStatus.style.color = '#dc2626';
+            certStatus.textContent = 'Certificate picture exceeds the 20 MB maximum size.';
+          }
+          return;
+        }
+
+        const recipientName = document.getElementById('admin-cert-recipient').value.trim();
+        const title = document.getElementById('admin-cert-title').value.trim();
+        const category = document.getElementById('admin-cert-category').value.trim();
+        const imageUrl = document.getElementById('admin-cert-image').value.trim();
+        const description = document.getElementById('admin-cert-desc').value.trim();
+
+        const fd = new FormData();
+        fd.append('recipientName', recipientName);
+        fd.append('title', title);
+        fd.append('category', category);
+        fd.append('description', description);
+        if (imageUrl) fd.append('imageUrl', imageUrl);
+        if (file) fd.append('certificateImage', file);
+
+        if (certStatus) {
+          certStatus.style.color = '#475569';
+          certStatus.textContent = 'Publishing certificate...';
+        }
+
         const resp = await fetch('/api/certificates', {
           method: 'POST',
-          headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+          headers: buildAuthHeaders(),
           credentials: 'same-origin',
-          body: JSON.stringify(payload)
+          body: fd
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok) {
@@ -439,11 +474,11 @@
           try {
             const { fb, db, auth } = fbContext;
             await fb.setDoc(fb.doc(db, 'certificates', fb.makeValidDocId('cert')), {
-              recipientName: payload.recipientName,
-              title: payload.title,
-              description: payload.description,
-              category: payload.category,
-              imageUrl: payload.imageUrl || '',
+              recipientName,
+              title: title || 'Certificate of Completion',
+              description,
+              category: category || 'Cybersecurity & Digital Skills',
+              imageUrl: (data.item && data.item.imageUrl) || imageUrl || '',
               issuedDate: new Date().toISOString().split('T')[0],
               ownerId: auth.currentUser.uid,
               createdAt: fb.serverTimestamp()

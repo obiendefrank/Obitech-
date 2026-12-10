@@ -4,11 +4,11 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="OBITECH-HUB Data Hub: Verified Certificates, 4 Daily Automated Tech & Cybersecurity News Briefings, Educational Videos (up to 20MB), and Pictorial Presentations.">
+    <meta name="description" content="OBITECH-HUB Data Hub: Verified Certificates, Tech & Cybersecurity News, Educational Videos, and Pictorial Presentations.">
     <meta name="author" content="OBITECH-HUB">
     <meta property="og:image" content="https://obitech-hub.vercel.app/logo.png">
-    <meta property="og:title" content="Data Hub — Certificates, Daily News & Media | OBITECH-HUB">
-    <meta property="og:description" content="Explore student certificates, automated daily cybersecurity news tabs, educational videos, and pictorial presentations at OBITECH-HUB.">
+    <meta property="og:title" content="Data Hub — Certificates, News & Media | OBITECH-HUB">
+    <meta property="og:description" content="Explore student certificates, cybersecurity and tech news, educational videos, and pictorial presentations at OBITECH-HUB.">
     <meta property="og:url" content="https://obitech-hub.vercel.app/data.html">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
@@ -35,7 +35,7 @@
       <div class="row">
         <div class="col-lg-8 col-sm-8">
           <div class="left-content">
-            <p>OBITECH-HUB — Certificates, Automated Daily News &amp; Learning Media</p>
+            <p>OBITECH-HUB — Certificates, Tech News &amp; Learning Resources</p>
           </div>
         </div>
         <div class="col-lg-4 col-sm-4">
@@ -92,7 +92,7 @@
       <div class="row">
         <div class="col-lg-12">
           <h6>OBITECH-HUB Knowledge &amp; Credentials</h6>
-          <h2>Certificates, Daily News &amp; Educational Media</h2>
+          <h2>Certificates, News &amp; Educational Media</h2>
         </div>
       </div>
     </div>
@@ -134,15 +134,19 @@
               <input type="text" id="inline-cert-recipient" placeholder="e.g. Jane Wanjiku Mwangi" maxlength="120" required>
             </div>
             <div class="col-md-6">
-              <label for="inline-cert-title" class="form-label" style="font-size: 13px; font-weight: 600;">Certificate Title</label>
-              <input type="text" id="inline-cert-title" placeholder="e.g. Certified Ethical Hacking Graduate" maxlength="150" required>
+              <label for="inline-cert-title" class="form-label" style="font-size: 13px; font-weight: 600;">Certificate Title (Optional)</label>
+              <input type="text" id="inline-cert-title" placeholder="e.g. Certified Ethical Hacking Graduate" maxlength="150">
             </div>
             <div class="col-md-6">
-              <label for="inline-cert-category" class="form-label" style="font-size: 13px; font-weight: 600;">Program / Category</label>
-              <input type="text" id="inline-cert-category" placeholder="e.g. Cybersecurity &amp; Ethical Hacking" maxlength="80" required>
+              <label for="inline-cert-category" class="form-label" style="font-size: 13px; font-weight: 600;">Program / Category (Optional)</label>
+              <input type="text" id="inline-cert-category" placeholder="e.g. Cybersecurity &amp; Ethical Hacking" maxlength="80">
             </div>
             <div class="col-md-6">
-              <label for="inline-cert-image" class="form-label" style="font-size: 13px; font-weight: 600;">Optional Certificate Image URL (https://)</label>
+              <label for="inline-cert-file" class="form-label" style="font-size: 13px; font-weight: 600;">Upload Certificate Picture (PNG/JPG/WEBP/GIF)</label>
+              <input type="file" id="inline-cert-file" accept="image/png,image/jpeg,image/webp,image/gif">
+            </div>
+            <div class="col-md-6">
+              <label for="inline-cert-image" class="form-label" style="font-size: 13px; font-weight: 600;">Or Certificate Picture URL (Optional https://)</label>
               <input type="url" id="inline-cert-image" placeholder="https://example.com/certificate.png" maxlength="1000">
             </div>
             <div class="col-12">
@@ -161,26 +165,26 @@
         </div>
       </div>
 
-      <!-- 2. Automated Daily News Tabs Section -->
+      <!-- 2. Tech & Cybersecurity News Tabs Section -->
       <div class="hub-section-card" id="news-section">
         <div class="hub-section-header">
           <div>
-            <h3>Daily Tech &amp; Cybersecurity News</h3>
-            <p id="news-daily-subtitle">Automated 4 fresh daily briefings curated for today.</p>
+            <h3>Tech &amp; Cybersecurity News</h3>
+            <p id="news-daily-subtitle">Latest insights, cybersecurity coverage, and digital skills updates from OBITECH-HUB.</p>
           </div>
-          <span class="hub-badge hub-badge--gold" id="news-date-badge">Today's 4 Briefings</span>
+          <span class="hub-badge hub-badge--gold" id="news-date-badge">OBITECH Newsroom</span>
         </div>
 
         <div class="news-tabs-nav" role="tablist" aria-label="News categories">
-          <button type="button" class="news-tab-btn is-active" data-news-tab="daily" role="tab">Today's 4 Daily</button>
+          <button type="button" class="news-tab-btn is-active" data-news-tab="daily" role="tab">Latest News</button>
           <button type="button" class="news-tab-btn" data-news-tab="Cybersecurity" role="tab">Cybersecurity</button>
           <button type="button" class="news-tab-btn" data-news-tab="AI & Digital Skills" role="tab">AI &amp; Digital Skills</button>
-          <button type="button" class="news-tab-btn" data-news-tab="admin" role="tab">Admin Announcements</button>
+          <button type="button" class="news-tab-btn" data-news-tab="admin" role="tab">Hub Updates</button>
         </div>
 
         <div class="row g-4" id="news-grid">
           <div class="col-12 text-center py-4">
-            <p style="color: #64748b;">Loading today's news briefings...</p>
+            <p style="color: #64748b;">Loading latest news...</p>
           </div>
         </div>
       </div>

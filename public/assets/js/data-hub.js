@@ -6,7 +6,7 @@
     {
       title: 'Zero-Trust Access Controls Adopted Across East African FinTechs',
       category: 'Cybersecurity',
-      source: 'ObiTech Daily Brief',
+      source: 'OBITECH-HUB Editorial',
       summary: 'Financial teams are replacing legacy VPNs with continuous identity verification and hardware MFA to block credential stuffing attacks.'
     },
     {
@@ -54,7 +54,7 @@
     {
       title: 'Cloud Storage Misconfigurations Remain Top Cause of Data Leaks',
       category: 'Cybersecurity',
-      source: 'ObiTech Daily Brief',
+      source: 'OBITECH-HUB Editorial',
       summary: 'Automated security rules and least-privilege bucket policies protect sensitive documents from accidental public exposure.'
     },
     {
@@ -96,7 +96,7 @@
     {
       title: 'DNSSEC & HTTPS Everywhere: Securing Domain Infrastructure',
       category: 'Cybersecurity',
-      source: 'ObiTech Daily Brief',
+      source: 'OBITECH-HUB Editorial',
       summary: 'Enforcing HSTS, CAA records, and TLS 1.3 prevents man-in-the-middle downgrades on public Wi-Fi networks.'
     },
     {
@@ -231,15 +231,8 @@
     const certsGrid = document.getElementById('certificates-grid');
     const certsBadge = document.getElementById('certificates-count-badge');
     const newsGrid = document.getElementById('news-grid');
-    const newsDateBadge = document.getElementById('news-date-badge');
-    const newsSubtitle = document.getElementById('news-daily-subtitle');
     const mediaGrid = document.getElementById('media-grid');
     const mediaBadge = document.getElementById('media-count-badge');
-
-    if (newsDateBadge) newsDateBadge.textContent = todayStr + ' · 4 Daily';
-    if (newsSubtitle) {
-      newsSubtitle.textContent = 'Automated 4 daily tech & cybersecurity briefings refreshed for ' + todayStr + '.';
-    }
 
     let isAdmin = false;
     let certificates = [];
@@ -434,8 +427,8 @@
         const p = document.createElement('p');
         p.style.color = '#64748b';
         p.textContent = currentNewsTab === 'admin'
-          ? 'No custom admin announcements posted yet. Switch to "Today\'s 4 Daily" for today\'s automated briefings.'
-          : 'No articles found for this tab.';
+          ? 'No additional hub updates at the moment. Explore Latest News for current stories.'
+          : 'No articles found for this category.';
         emptyCol.appendChild(p);
         newsGrid.appendChild(emptyCol);
         return;
@@ -451,7 +444,7 @@
         const top = document.createElement('div');
         const tag = document.createElement('span');
         tag.className = 'news-card-tag';
-        tag.textContent = (item.category || 'Tech Update') + (item.isDailyAutomated ? ' · Daily Auto' : '');
+        tag.textContent = item.category || 'Tech Update';
         top.appendChild(tag);
 
         const h4 = document.createElement('h4');
@@ -627,23 +620,36 @@
     if (inlineCertForm) {
       inlineCertForm.addEventListener('submit', async function (e) {
         e.preventDefault();
-        if (inlineCertStatus) inlineCertStatus.textContent = 'Saving certificate...';
-        const payload = {
-          recipientName: document.getElementById('inline-cert-recipient').value.trim(),
-          title: document.getElementById('inline-cert-title').value.trim(),
-          category: document.getElementById('inline-cert-category').value.trim(),
-          imageUrl: document.getElementById('inline-cert-image').value.trim(),
-          description: document.getElementById('inline-cert-desc').value.trim()
-        };
+        const fileEl = document.getElementById('inline-cert-file');
+        const file = fileEl && fileEl.files ? fileEl.files[0] : null;
+        if (file && file.size > MAX_MEDIA_BYTES) {
+          if (inlineCertStatus) {
+            inlineCertStatus.style.color = '#dc2626';
+            inlineCertStatus.textContent = 'Certificate picture exceeds the 20 MB maximum size.';
+          }
+          return;
+        }
+        if (inlineCertStatus) {
+          inlineCertStatus.style.color = '#475569';
+          inlineCertStatus.textContent = 'Saving certificate...';
+        }
+        const fd = new FormData();
+        fd.append('recipientName', document.getElementById('inline-cert-recipient').value.trim());
+        fd.append('title', document.getElementById('inline-cert-title').value.trim());
+        fd.append('category', document.getElementById('inline-cert-category').value.trim());
+        fd.append('description', document.getElementById('inline-cert-desc').value.trim());
+        const imgUrl = document.getElementById('inline-cert-image').value.trim();
+        if (imgUrl) fd.append('imageUrl', imgUrl);
+        if (file) fd.append('certificateImage', file);
+
         try {
           const resp = await fetch('/api/certificates', {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
               'X-Requested-With': 'XMLHttpRequest'
             },
             credentials: 'same-origin',
-            body: JSON.stringify(payload)
+            body: fd
           });
           const resData = await resp.json().catch(() => ({}));
           if (!resp.ok) {

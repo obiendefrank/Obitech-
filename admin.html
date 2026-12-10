@@ -180,16 +180,20 @@
                 <input type="text" id="admin-cert-recipient" placeholder="Full recipient name" maxlength="120" required>
               </div>
               <div class="col-md-6">
-                <label for="admin-cert-title" class="form-label" style="font-size: 13px; font-weight: 600;">Certificate Title</label>
-                <input type="text" id="admin-cert-title" placeholder="e.g. Ethical Hacking Mastery" maxlength="150" required>
+                <label for="admin-cert-title" class="form-label" style="font-size: 13px; font-weight: 600;">Certificate Title (Optional)</label>
+                <input type="text" id="admin-cert-title" placeholder="e.g. Ethical Hacking Mastery" maxlength="150">
               </div>
               <div class="col-md-6">
-                <label for="admin-cert-category" class="form-label" style="font-size: 13px; font-weight: 600;">Category / Course</label>
-                <input type="text" id="admin-cert-category" placeholder="e.g. Cybersecurity &amp; Digital Forensics" maxlength="80" required>
+                <label for="admin-cert-category" class="form-label" style="font-size: 13px; font-weight: 600;">Category / Course (Optional)</label>
+                <input type="text" id="admin-cert-category" placeholder="e.g. Cybersecurity &amp; Digital Forensics" maxlength="80">
               </div>
               <div class="col-md-6">
-                <label for="admin-cert-image" class="form-label" style="font-size: 13px; font-weight: 600;">Optional Image URL (https://)</label>
-                <input type="url" id="admin-cert-image" placeholder="https://example.com/badge.png" maxlength="1000">
+                <label for="admin-cert-file" class="form-label" style="font-size: 13px; font-weight: 600;">Upload Certificate Picture (PNG/JPG/WEBP/GIF)</label>
+                <input type="file" id="admin-cert-file" accept="image/png,image/jpeg,image/webp,image/gif">
+              </div>
+              <div class="col-md-6">
+                <label for="admin-cert-image" class="form-label" style="font-size: 13px; font-weight: 600;">Or Certificate Picture URL (Optional https://)</label>
+                <input type="url" id="admin-cert-image" placeholder="https://example.com/certificate.png" maxlength="1000">
               </div>
               <div class="col-12">
                 <label for="admin-cert-desc" class="form-label" style="font-size: 13px; font-weight: 600;">Short Description</label>
@@ -251,9 +255,9 @@
           <div class="hub-section-header">
             <div>
               <h3>News &amp; Announcements</h3>
-              <p>data.html automatically displays 4 daily briefings every day; post extra admin announcements below.</p>
+              <p>Publish custom news updates and announcements to display on data.html.</p>
             </div>
-            <span class="hub-badge">Daily + Custom News</span>
+            <span class="hub-badge">Newsroom</span>
           </div>
 
           <form id="admin-news-form" class="admin-panel-form mb-4">

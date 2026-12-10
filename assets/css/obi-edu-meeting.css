@@ -3006,3 +3006,400 @@ responsive
   }
 }
 
+/* ---------------------------------------------
+   Top Right-to-Left Offers & YouTube Ticker
+   --------------------------------------------- */
+body {
+  padding-top: 34px;
+}
+
+.header-area {
+  top: 74px;
+}
+
+body.obi-no-subheader .header-area {
+  top: 34px;
+}
+
+.background-header {
+  top: 34px !important;
+}
+
+.obi-top-ticker {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 34px;
+  z-index: 1200;
+  background: linear-gradient(90deg, #0f172a 0%, #881337 50%, #0f172a 100%);
+  border-bottom: 1px solid rgba(245, 164, 37, 0.45);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.obi-top-ticker-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  color: #ffffff !important;
+  text-decoration: none !important;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.obi-ticker-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 12px;
+  background: #f5a425;
+  color: #111827;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  z-index: 2;
+}
+
+.obi-ticker-viewport {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+}
+
+.obi-ticker-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  animation: obiTickerRtl 34s linear infinite;
+}
+
+.obi-top-ticker:hover .obi-ticker-track {
+  animation-play-state: paused;
+}
+
+.obi-ticker-text {
+  display: inline-block;
+  padding-right: 64px;
+  color: #f8fafc;
+  letter-spacing: 0.3px;
+}
+
+@keyframes obiTickerRtl {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------------------------------------------
+   Left-Side "<" Dark / Light Mode Toggle
+   --------------------------------------------- */
+.obi-theme-toggle {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1190;
+  width: 34px;
+  height: 48px;
+  border: 1px solid rgba(245, 164, 37, 0.55);
+  border-left: none;
+  border-radius: 0 12px 12px 0;
+  background: #1f272b;
+  color: #f5a425;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 2px 4px 16px rgba(0, 0, 0, 0.28);
+  transition: background-color 0.2s ease, color 0.2s ease, width 0.2s ease;
+}
+
+.obi-theme-toggle:hover {
+  background: #a12c2f;
+  color: #ffffff;
+  width: 40px;
+}
+
+html.obi-dark .obi-theme-toggle {
+  background: #f5a425;
+  color: #0f172a;
+  border-color: #ffffff;
+}
+
+html.obi-dark .obi-theme-toggle:hover {
+  background: #fbbf24;
+  color: #0f172a;
+}
+
+/* ---------------------------------------------
+   Honeypot Field & Event-details Service Cost + Support
+   --------------------------------------------- */
+.obi-hp-field {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.service-cost-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+}
+
+.service-cost-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #9a3412;
+}
+
+.service-cost-value {
+  font-size: 16px;
+  font-weight: 800;
+  color: #a12c2f;
+}
+
+.customer-support-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.whatsapp-support-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #16a34a;
+  color: #ffffff !important;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 20px;
+  border-radius: 999px;
+  text-decoration: none !important;
+  box-shadow: 0 6px 18px rgba(22, 163, 74, 0.25);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.whatsapp-support-btn:hover {
+  background: #15803d;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+/* ---------------------------------------------
+   Dark Mode Theme (html.obi-dark)
+   --------------------------------------------- */
+html.obi-dark body {
+  background-color: #0b1120;
+  color: #e2e8f0;
+}
+
+html.obi-dark .sub-header {
+  background-color: #020617;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+html.obi-dark .background-header {
+  background-color: #0f172a !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.obi-dark .background-header .logo,
+html.obi-dark .background-header .main-nav .nav li a,
+html.obi-dark .background-header .main-nav .nav li.has-sub:after {
+  color: #f8fafc !important;
+}
+
+html.obi-dark .header-area .main-nav .nav li.has-sub ul.sub-menu li a {
+  background: #1e293b;
+  color: #f1f5f9 !important;
+  border-bottom-color: #334155;
+}
+
+html.obi-dark .header-area .main-nav .nav li.has-sub ul li a:hover {
+  background: #0f172a;
+  color: #f5a425 !important;
+}
+
+html.obi-dark section.Events-page,
+html.obi-dark section.upcoming-Events,
+html.obi-dark section.our-courses,
+html.obi-dark section.contact-us {
+  background-color: #0b1120;
+  background-image: none;
+}
+
+html.obi-dark .services .item {
+  background-color: #1e293b;
+  color: #f1f5f9;
+}
+
+html.obi-dark .services .item h4,
+html.obi-dark .services .item p {
+  color: #f1f5f9;
+}
+
+html.obi-dark .categories,
+html.obi-dark .accordions,
+html.obi-dark .Event-item .down-content,
+html.obi-dark .Event-single-item .down-content,
+html.obi-dark .our-courses .item .down-content,
+html.obi-dark .awesome-contact-form,
+html.obi-dark .right-info,
+html.obi-dark .embedded-location-card,
+html.obi-dark .hub-section-card,
+html.obi-dark .certificate-card,
+html.obi-dark .news-card,
+html.obi-dark .media-card,
+html.obi-dark .admin-stat-box,
+html.obi-dark .auth-modal-card,
+html.obi-dark .contact-modal-card {
+  background: #111827 !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+html.obi-dark .Event-item .down-content h4,
+html.obi-dark .Event-item .down-content .date h6 span,
+html.obi-dark .Event-single-item .down-content h4,
+html.obi-dark .Event-single-item .down-content h5,
+html.obi-dark .Event-single-item .down-content p,
+html.obi-dark .our-courses .item .down-content h4,
+html.obi-dark .awesome-contact-form .form-header h2,
+html.obi-dark .awesome-contact-form .field-label,
+html.obi-dark .auth-field-label,
+html.obi-dark .auth-modal-header h3,
+html.obi-dark .contact-modal-title,
+html.obi-dark .hub-section-header h3,
+html.obi-dark .news-card h4,
+html.obi-dark .media-body h4,
+html.obi-dark .location-card-title-group h3,
+html.obi-dark .right-info h6,
+html.obi-dark .right-info-title,
+html.obi-dark .categories h4,
+html.obi-dark .accordions .accordion-head {
+  color: #f8fafc !important;
+}
+
+html.obi-dark .Event-item .down-content p,
+html.obi-dark .awesome-contact-form .form-subtitle,
+html.obi-dark .hub-section-header p,
+html.obi-dark .certificate-body p,
+html.obi-dark .certificate-meta,
+html.obi-dark .news-card p,
+html.obi-dark .news-card-footer,
+html.obi-dark .media-body p,
+html.obi-dark .auth-modal-header p,
+html.obi-dark .contact-modal-desc,
+html.obi-dark .location-card-title-group p,
+html.obi-dark .admin-stat-box span,
+html.obi-dark .right-info span,
+html.obi-dark .service-highlights-list li {
+  color: #cbd5e1 !important;
+}
+
+html.obi-dark .awesome-contact-form input,
+html.obi-dark .awesome-contact-form select,
+html.obi-dark .awesome-contact-form textarea,
+html.obi-dark .auth-form input,
+html.obi-dark .auth-form select,
+html.obi-dark .auth-form textarea,
+html.obi-dark .admin-panel-form input,
+html.obi-dark .admin-panel-form select,
+html.obi-dark .admin-panel-form textarea,
+html.obi-dark .phone-input-wrapper,
+html.obi-dark .auth-phone-wrap,
+html.obi-dark .admin-panel-form {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: #475569 !important;
+}
+
+html.obi-dark .phone-input-wrapper .prefix-badge,
+html.obi-dark .auth-phone-wrap .auth-prefix-badge {
+  background: #334155;
+  color: #f8fafc;
+}
+
+html.obi-dark .service-cost-row {
+  background: rgba(245, 164, 37, 0.16);
+  border-color: rgba(245, 164, 37, 0.45);
+}
+
+html.obi-dark .service-cost-label,
+html.obi-dark .service-cost-value {
+  color: #fbbf24 !important;
+}
+
+html.obi-dark .news-tab-btn {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+html.obi-dark .news-tab-btn.is-active,
+html.obi-dark .news-tab-btn:hover {
+  background: #a12c2f;
+  border-color: #a12c2f;
+  color: #ffffff;
+}
+
+@media (max-width: 767px) {
+  .obi-ticker-badge {
+    padding: 0 8px;
+    font-size: 10px;
+  }
+  .obi-theme-toggle {
+    width: 28px;
+    height: 42px;
+    font-size: 18px;
+  }
+  .header-area {
+    top: 72px;
+  }
+  body.obi-no-subheader .header-area {
+    top: 34px;
+  }
+  html.obi-dark .header-area {
+    background-color: #0f172a;
+  }
+  html.obi-dark .header-area .main-nav .logo {
+    color: #f8fafc !important;
+  }
+  html.obi-dark .header-area .main-nav .menu-trigger span,
+  html.obi-dark .header-area .main-nav .menu-trigger span:before,
+  html.obi-dark .header-area .main-nav .menu-trigger span:after {
+    background-color: #f8fafc;
+  }
+  html.obi-dark .header-area .main-nav .nav li,
+  html.obi-dark .header-area .main-nav .nav li a {
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
+  }
+}
+
+

@@ -10,6 +10,10 @@
     <meta property="og:title" content="Data Hub — Certificates, News & Media | OBITECH-HUB">
     <meta property="og:description" content="Explore student certificates, cybersecurity and tech news, educational videos, and pictorial presentations at OBITECH-HUB.">
     <meta property="og:url" content="https://obitech-hub.vercel.app/data.html">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Data Hub — Certificates, News & Media | OBITECH-HUB">
+    <meta name="twitter:description" content="Explore student certificates, cybersecurity and tech news, educational videos, and pictorial presentations at OBITECH-HUB.">
+    <meta name="twitter:image" content="https://obitech-hub.vercel.app/logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <title>Data Hub — Certificates, News &amp; Media | OBITECH-HUB</title>
@@ -22,7 +26,7 @@
 
     <!-- Additional CSS Files -->
     <link rel="stylesheet" href="assets/css/fontawesome.css">
-    <link rel="stylesheet" href="assets/css/obi-edu-meeting.css?v=20261204">
+    <link rel="stylesheet" href="assets/css/obi-edu-meeting.css?v=20261210">
     <link rel="stylesheet" href="assets/css/owl.css">
     <link rel="stylesheet" href="assets/css/lightbox.css">
     <script>(function(){try{var t=localStorage.getItem('obitech_theme');document.documentElement.classList.add(t==='dark'?'obi-dark':'obi-light');}catch(e){}})();</script>
@@ -44,7 +48,7 @@
               <li><a href="https://www.facebook.com/61576050393879/subscribe/"><i class="fa fa-facebook"></i></a></li>
               <li><a href="https://wa.link/gl50qa"><i class="fa fa-whatsapp"></i></a></li>
               <li><a href="https://codepen.io/OBITECH"><i class="fa fa-codepen"></i></a></li>
-              <li><a href="admin.html" title="Admin Dashboard"><i class="fa fa-shield"></i></a></li>
+              <li><a href="javascript:void(0)" data-team-signin="true" title="Team Workspace"><i class="fa fa-users"></i></a></li>
             </ul>
           </div>
         </div>
@@ -69,13 +73,10 @@
                               <a href="javascript:void(0)">Pages</a>
                               <ul class="sub-menu">
                                   <li><a href="Event-details.html">Services Details</a></li>
-                                  <li><a href="terms-and-conditions.html">Terms &amp; Conditions</a></li>
-                                  <li><a href="privacy-policy.html">Privacy Policy</a></li>
-                                  <li><a href="admin.html">Admin Dashboard</a></li>
                               </ul>
                           </li>
                           <li><a href="homepage.html#courses">Courses</a></li>
-                          <li><a href="homepage.html#contact">Contact Us</a></li>
+                          <li><a href="javascript:void(0)" data-team-signin="true">Team</a></li>
                       </ul>
                       <a class="menu-trigger">
                           <span>Menu</span>
@@ -101,14 +102,14 @@
   <section class="Events-page" id="data-hub">
     <div class="container">
 
-      <!-- Admin Quick Banner (shown only when signed in as Admin) -->
+      <!-- Team Quick Banner (shown only when signed in as Team Member) -->
       <div id="hub-admin-banner" class="hub-section-card" style="display: none; border-left: 5px solid #f5a425;">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
           <div>
-            <h4 style="margin: 0; color: #1f272b; font-weight: 700;">Admin Session Active</h4>
-            <p style="margin: 4px 0 0; font-size: 13px; color: #475569;">You can add certificates, publish news, and upload educational videos (up to 20 MB) or pictorial presentations directly below or inside the Admin Dashboard.</p>
+            <h4 style="margin: 0; color: #1f272b; font-weight: 700;">Team Session Active</h4>
+            <p style="margin: 4px 0 0; font-size: 13px; color: #475569;">You can add certificates, publish news, and upload educational videos (up to 20 MB) or pictorial presentations directly below or inside the Team Workspace.</p>
           </div>
-          <a href="admin.html" class="admin-btn-primary" style="text-decoration: none;">Open Admin Dashboard</a>
+          <a href="admin.html" class="admin-btn-primary" style="text-decoration: none;">Open Team Workspace</a>
         </div>
       </div>
 
@@ -125,8 +126,12 @@
           </div>
         </div>
 
-        <!-- Inline Admin Add Certificate Form -->
+        <!-- Inline Team Add Certificate Form -->
         <form id="inline-cert-form" class="admin-panel-form mb-4 p-4" style="display: none; background: #f8fafc; border-radius: 14px; border: 1px solid #e2e8f0;">
+          <div class="obi-hp-field" aria-hidden="true">
+            <label for="inline-cert-hp">Website</label>
+            <input type="text" id="inline-cert-hp" name="website_hp" tabindex="-1" autocomplete="off">
+          </div>
           <h5 style="font-weight: 700; margin-bottom: 14px; color: #1f272b;">Add New Certificate</h5>
           <div class="row">
             <div class="col-md-6">
@@ -202,8 +207,12 @@
           </div>
         </div>
 
-        <!-- Inline Admin Upload Media Form -->
+        <!-- Inline Team Upload Media Form -->
         <form id="inline-media-form" class="admin-panel-form mb-4 p-4" style="display: none; background: #f8fafc; border-radius: 14px; border: 1px solid #e2e8f0;">
+          <div class="obi-hp-field" aria-hidden="true">
+            <label for="inline-media-hp">Website</label>
+            <input type="text" id="inline-media-hp" name="website_hp" tabindex="-1" autocomplete="off">
+          </div>
           <h5 style="font-weight: 700; margin-bottom: 14px; color: #1f272b;">Upload Educational Video (Max 20 MB) or Pictorial Presentation</h5>
           <div class="row">
             <div class="col-md-6">
@@ -269,7 +278,9 @@
   <script src="assets/js/video.js"></script>
   <script src="assets/js/slick-slider.js"></script>
   <script src="assets/js/custom.js"></script>
-  <script src="assets/js/data-hub.js?v=20261207" defer></script>
+  <script src="assets/js/form-guard.js?v=20261210" defer></script>
+  <script src="assets/js/site-controls.js?v=20261210" defer></script>
+  <script src="assets/js/data-hub.js?v=20261210" defer></script>
 </body>
 
 </html>

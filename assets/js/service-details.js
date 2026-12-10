@@ -3,7 +3,7 @@
     'digital-skills': {
       category: 'Digital Skills',
       title: 'Online & Physical Classes',
-      costLabel: 'Per Skill',
+      costLabel: 'Service Cost · Per Skill',
       costValue: '$65',
       deliveryBadge: 'Weekly · Online & In-Person',
       image: 'assets/images/digital_skills_training_1796675144504.jpg',
@@ -37,7 +37,7 @@
     'cybersecurity-audit': {
       category: 'Cybersecurity Audit & Vulnerability Assessment',
       title: 'Hire Our Cybersecurity Team',
-      costLabel: 'Team Cost',
+      costLabel: 'Service Cost · Team Assessment',
       costValue: '$500',
       deliveryBadge: 'Full System Audit',
       image: 'assets/images/cybersecurity_audit_team_1796675144933.jpg',
@@ -71,7 +71,7 @@
     'ethical-hacking': {
       category: 'Ethical Hacking & Penetration Testing',
       title: 'Hire Our Best Team',
-      costLabel: 'Service Fee',
+      costLabel: 'Service Cost · Engagement Fee',
       costValue: '$550',
       deliveryBadge: 'Authorized Red Team',
       image: 'assets/images/ethical_hacking_pentest_1796675145574.jpg',
@@ -88,7 +88,7 @@
     'awareness-training': {
       category: 'Cybersecurity Awareness Training',
       title: 'Awareness & Training',
-      costLabel: 'Training Fee',
+      costLabel: 'Service Cost · Training Fee',
       costValue: '$55',
       deliveryBadge: 'Teams & Schools',
       image: 'assets/images/cybersecurity_awareness_training_1796675145841.jpg',
@@ -122,7 +122,7 @@
     'it-consultancy': {
       category: 'IT Consultancy & System Security Hardening',
       title: 'IT & Security',
-      costLabel: 'Service Fee',
+      costLabel: 'Service Cost',
       costValue: '$400',
       deliveryBadge: 'Architecture & Hardening',
       image: 'assets/images/it_security_hardening.svg',
@@ -170,9 +170,10 @@
     { name: 'Germany', iso: 'DE', code: '+49' }
   ];
 
-  const DISPOSABLE_DOMAINS = new Set([
+  const FALLBACK_DISPOSABLE = new Set([
     'mailinator.com',
     'tempmail.com',
+    'temp-mail.org',
     '10minutemail.com',
     'guerrillamail.com',
     'yopmail.com',
@@ -200,7 +201,7 @@
 
     if (heroSub) heroSub.textContent = service.category;
     if (heroTitle) heroTitle.textContent = service.title;
-    if (priceBadge) priceBadge.textContent = service.category + ' · ' + service.costValue;
+    if (priceBadge) priceBadge.textContent = service.category;
     if (costLabelEl) costLabelEl.textContent = service.costLabel;
     if (costValueEl) costValueEl.textContent = service.costValue;
     if (detailImg) {
@@ -239,6 +240,10 @@
     const reqNotes = document.getElementById('service-req-notes');
     const reqSubmitBtn = document.getElementById('service-req-submit-btn');
 
+    const guard = window.ObiFormGuard || null;
+    if (guard && reqForm) guard.registerFormMount(reqForm);
+
+    let syncBadge = function () {};
     if (reqCountry) {
       COUNTRIES.forEach(function (c, idx) {
         const opt = document.createElement('option');
@@ -248,7 +253,7 @@
         if (idx === 0) opt.selected = true;
         reqCountry.appendChild(opt);
       });
-      const syncBadge = function () {
+      syncBadge = function () {
         const sel = reqCountry.options[reqCountry.selectedIndex];
         if (reqPrefixBadge && sel) {
           reqPrefixBadge.textContent = (sel.dataset.iso || 'KE') + ' ' + sel.value;
@@ -276,7 +281,14 @@
       if (reqSuccessBox) reqSuccessBox.style.display = 'none';
       if (reqAlert) reqAlert.classList.remove('is-visible');
       if (reqNotes && !reqNotes.value.trim()) {
-        reqNotes.value = 'I would like to request "' + service.category + ' (' + service.title + ')" listed at ' + service.costValue + '. Please contact me with onboarding details.';
+        reqNotes.value =
+          'I would like to request "' +
+          service.category +
+          ' (' +
+          service.title +
+          ')" listed at ' +
+          service.costValue +
+          '. Please contact me with onboarding details.';
       }
       modal.classList.add('is-open');
       modal.setAttribute('aria-hidden', 'false');
@@ -302,21 +314,48 @@
         e.preventDefault();
         if (reqAlert) reqAlert.classList.remove('is-visible');
 
+        if (guard) {
+          const botRes = guard.checkBotProtection(reqForm, 600);
+          if (!botRes.ok) {
+            showReqAlert(botRes.reason || 'Submission blocked by security filter.', true);
+            return;
+          }
+        } else {
+          const hp = reqForm.querySelector('input[name="website_hp"]');
+          if (hp && hp.value.trim()) {
+            showReqAlert('Submission blocked by security filter.', true);
+            return;
+          }
+        }
+
         const email = String(reqEmail ? reqEmail.value : '').trim().toLowerCase();
         const countryCode = String(reqCountry ? reqCountry.value : '+254').trim();
         const rawPhone = String(reqPhone ? reqPhone.value : '').trim();
         const phoneDigits = rawPhone.replace(/\D/g, '');
         const notes = String(reqNotes ? reqNotes.value : '').trim();
 
+        if (guard && (guard.hasHackingPayload(email) || guard.hasHackingPayload(rawPhone) || guard.hasHackingPayload(notes))) {
+          showReqAlert('Unsupported script or markup characters detected.', true);
+          return;
+        }
+
         const emailDomain = email.split('@')[1] || '';
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || DISPOSABLE_DOMAINS.has(emailDomain)) {
+        const emailValid = guard
+          ? guard.isValidStandardEmail(email)
+          : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && !FALLBACK_DISPOSABLE.has(emailDomain);
+        if (!emailValid) {
           showReqAlert('Please enter a valid non-temporary email address.', true);
           return;
         }
-        if (phoneDigits.length < 6 || phoneDigits.length > 15 || /^(\d)\1{5,}$/.test(phoneDigits)) {
-          showReqAlert('Please enter a valid phone number.', true);
+
+        const phoneValid = guard
+          ? guard.isValidPhoneDigits(rawPhone, countryCode)
+          : phoneDigits.length >= 7 && phoneDigits.length <= 15 && !/^(\d)\1{5,}$/.test(phoneDigits);
+        if (!phoneValid) {
+          showReqAlert('Please enter a valid, real phone number.', true);
           return;
         }
+
         if (notes.length < 3) {
           showReqAlert('Please enter brief details about your service request.', true);
           return;
@@ -329,25 +368,18 @@
 
         try {
           const fb = await import('/assets/js/firebase-client.js');
-          const { db, auth } = await fb.initFirebase();
-          const messageId = fb.makeValidDocId('srv');
           const fullPhone = rawPhone.startsWith('+') ? rawPhone : countryCode + phoneDigits;
           const formattedMessage = ('[Service Request: ' + service.category + ' - ' + service.costValue + '] ' + notes).slice(0, 2000);
 
-          try {
-            await fb.setDoc(fb.doc(db, 'contactMessages', messageId), {
-              email: email.slice(0, 150),
-              countryCode: countryCode.slice(0, 16),
-              phone: fullPhone.slice(0, 30),
-              message: formattedMessage,
-              status: 'new',
-              createdAt: fb.serverTimestamp()
-            });
-          } catch (fsErr) {
-            fb.handleFirestoreError(fsErr, fb.OperationType.CREATE, 'contactMessages', auth);
-          }
+          await fb.saveContactMessage('srv', {
+            email: email.slice(0, 150),
+            countryCode: countryCode.slice(0, 16),
+            phone: fullPhone.slice(0, 30),
+            message: formattedMessage
+          });
 
           reqForm.reset();
+          syncBadge();
           reqForm.style.display = 'none';
           if (reqSuccessBox) reqSuccessBox.style.display = 'block';
         } catch (err) {

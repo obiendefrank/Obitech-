@@ -1,67 +1,193 @@
 (function () {
-  const COUNTRIES = [
-    { name: 'Kenya', iso: 'KE', code: '+254' },
-    { name: 'Nigeria', iso: 'NG', code: '+234' },
-    { name: 'Uganda', iso: 'UG', code: '+256' },
-    { name: 'Tanzania', iso: 'TZ', code: '+255' },
-    { name: 'Rwanda', iso: 'RW', code: '+250' },
-    { name: 'South Africa', iso: 'ZA', code: '+27' },
-    { name: 'Ghana', iso: 'GH', code: '+233' },
-    { name: 'United States', iso: 'US', code: '+1' },
-    { name: 'United Kingdom', iso: 'GB', code: '+44' },
-    { name: 'Canada', iso: 'CA', code: '+1' },
-    { name: 'India', iso: 'IN', code: '+91' },
-    { name: 'Germany', iso: 'DE', code: '+49' }
-  ];
+  const YOUTUBE_CHANNEL_URL = 'https://youtube.com/@obitechdigitalsolitions?si=zbZ1-IWcIllGtSy2';
+  const THEME_STORAGE_KEY = 'obitech_theme';
 
-  function normalizePhoneWithPrefix(rawPhone, prefix) {
-    const cleaned = String(rawPhone || '').trim().replace(/[^\d+]/g, '');
-    if (!cleaned) return '';
-    if (cleaned.startsWith('+')) return cleaned;
-    if (cleaned.startsWith('254') && cleaned.length >= 12) return '+' + cleaned;
-    if (cleaned.startsWith('0')) return (prefix || '+254') + cleaned.slice(1);
-    return (prefix || '+254') + cleaned;
+  function hasHackingScript(value) {
+    if (window.ObiFormGuard && typeof window.ObiFormGuard.hasHackingPayload === 'function') {
+      return window.ObiFormGuard.hasHackingPayload(value);
+    }
+    return /<\s*\/?\s*(script|iframe|object|embed|svg|style|link|meta)\b|javascript\s*:|vbscript\s*:|\bon(?:error|load|click|mouseover|focus|submit)\s*=|document\.cookie|\beval\s*\(/i.test(
+      String(value || '')
+    );
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
-    const authModal = document.getElementById('auth-modal');
-    const navTrigger = document.getElementById('nav-auth-trigger');
-    const closeBtn = document.getElementById('auth-modal-close');
+  function applyTheme(mode) {
+    const isDark = mode === 'dark';
+    const root = document.documentElement;
+    root.classList.remove('obi-dark', 'obi-light');
+    root.classList.add(isDark ? 'obi-dark' : 'obi-light');
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage access restrictions
+    }
+    const toggleBtn = document.getElementById('obi-theme-toggle');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      toggleBtn.setAttribute('title', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
+      toggleBtn.setAttribute('data-theme-mode', isDark ? 'dark' : 'light');
+    }
+  }
 
-    if (!authModal) return;
+  function mountTopTicker() {
+    if (document.getElementById('obi-top-ticker')) return;
+    const bar = document.createElement('div');
+    bar.id = 'obi-top-ticker';
+    bar.className = 'obi-top-ticker';
 
-    const tabRegister = document.getElementById('auth-tab-register');
-    const tabLogin = document.getElementById('auth-tab-login');
-    const tabsBar = document.getElementById('auth-tabs-bar');
-    const registerForm = document.getElementById('auth-register-form');
-    const loginForm = document.getElementById('auth-login-form');
-    const profileView = document.getElementById('auth-profile-view');
-    const alertBox = document.getElementById('auth-modal-alert');
+    const link = document.createElement('a');
+    link.href = YOUTUBE_CHANNEL_URL;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.className = 'obi-top-ticker-link';
+    link.setAttribute('aria-label', 'Watch new ObiTech Digital Solutions videos and offers on YouTube');
 
-    const regEmail = document.getElementById('auth-reg-email');
-    const regCountry = document.getElementById('auth-reg-country');
-    const regPrefixBadge = document.getElementById('auth-reg-prefix-badge');
-    const regPhone = document.getElementById('auth-reg-phone');
-    const regPassword = document.getElementById('auth-reg-password');
-    const regSubmitBtn = document.getElementById('auth-reg-submit-btn');
+    const badge = document.createElement('span');
+    badge.className = 'obi-ticker-badge';
+    badge.textContent = 'YOUTUBE & OFFERS';
 
-    const regEmailErr = document.getElementById('auth-reg-email-error');
-    const regPhoneErr = document.getElementById('auth-reg-phone-error');
-    const regPwdErr = document.getElementById('auth-reg-password-error');
+    const trackWrap = document.createElement('span');
+    trackWrap.className = 'obi-ticker-viewport';
 
-    const loginEmail = document.getElementById('auth-login-email');
-    const loginPhone = document.getElementById('auth-login-phone');
-    const loginPassword = document.getElementById('auth-login-password');
-    const loginSubmitBtn = document.getElementById('auth-login-submit-btn');
-    const googleBtn = document.getElementById('auth-google-btn');
+    const track = document.createElement('span');
+    track.className = 'obi-ticker-track';
 
-    const profileEmailEl = document.getElementById('auth-profile-email');
-    const profileCategoryEl = document.getElementById('auth-profile-category');
-    const profilePhoneEl = document.getElementById('auth-profile-phone');
-    const signOutBtn = document.getElementById('auth-signout-btn');
-    const continueBtn = document.getElementById('auth-continue-btn');
+    const tickerCopy =
+      'NEW YOUTUBE VIDEOS & SPECIAL OFFERS: Ethical Hacking & Cybersecurity Labs ($20 Courses)  •  Practical Windows Forensics  •  Online & Physical Digital Skills ($65)  •  Click Here to Watch New Tutorials on ObiTech Digital Solutions YouTube Channel →';
 
-    function showAuthAlert(msg, isError) {
+    const item1 = document.createElement('span');
+    item1.className = 'obi-ticker-text';
+    item1.textContent = tickerCopy;
+
+    const item2 = document.createElement('span');
+    item2.className = 'obi-ticker-text';
+    item2.setAttribute('aria-hidden', 'true');
+    item2.textContent = tickerCopy;
+
+    track.appendChild(item1);
+    track.appendChild(item2);
+    trackWrap.appendChild(track);
+    link.appendChild(badge);
+    link.appendChild(trackWrap);
+    bar.appendChild(link);
+
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+
+  function mountThemeToggle() {
+    if (document.getElementById('obi-theme-toggle')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'obi-theme-toggle';
+    btn.className = 'obi-theme-toggle';
+    btn.textContent = '<';
+    btn.setAttribute('aria-label', 'Toggle dark or light mode');
+    btn.setAttribute('title', 'Switch Dark / Light Mode');
+
+    btn.addEventListener('click', function () {
+      const currentlyDark = document.documentElement.classList.contains('obi-dark');
+      applyTheme(currentlyDark ? 'light' : 'dark');
+    });
+
+    document.body.appendChild(btn);
+
+    // Sync initial visual state
+    const isDark = document.documentElement.classList.contains('obi-dark');
+    applyTheme(isDark ? 'dark' : 'light');
+  }
+
+  function ensureTeamSignInModal() {
+    let modal = document.getElementById('team-signin-modal');
+    if (modal) return modal;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'team-signin-modal';
+    overlay.className = 'auth-modal-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'team-modal-title');
+    overlay.setAttribute('aria-hidden', 'true');
+
+    overlay.innerHTML = [
+      '<div class="auth-modal-card">',
+      '  <button type="button" id="team-modal-close" class="contact-modal-close" aria-label="Close Team Sign In">',
+      '    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+      '      <line x1="18" y1="6" x2="6" y2="18"></line>',
+      '      <line x1="6" y1="6" x2="18" y2="18"></line>',
+      '    </svg>',
+      '  </button>',
+      '  <div class="auth-modal-header">',
+      '    <div class="auth-modal-badge">',
+      '      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+      '        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>',
+      '        <circle cx="9" cy="7" r="4"></circle>',
+      '        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>',
+      '        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>',
+      '      </svg>',
+      '    </div>',
+      '    <div>',
+      '      <h3 id="team-modal-title">Team Member Sign In</h3>',
+      '      <p>Enter your authorized team email, phone number, and password.</p>',
+      '    </div>',
+      '  </div>',
+      '  <div id="team-modal-alert" class="auth-alert" role="alert"><span class="alert-text"></span></div>',
+      '  <form id="team-signin-form" class="auth-form" novalidate>',
+      '    <div class="obi-hp-field" aria-hidden="true">',
+      '      <label for="team-website-hp">Website</label>',
+      '      <input type="text" id="team-website-hp" name="website_hp" tabindex="-1" autocomplete="off">',
+      '    </div>',
+      '    <div class="auth-field-group">',
+      '      <label for="team-signin-email" class="auth-field-label">Email Address</label>',
+      '      <input type="email" id="team-signin-email" placeholder="Enter your team email" autocomplete="email" required>',
+      '    </div>',
+      '    <div class="auth-field-group">',
+      '      <label for="team-signin-phone" class="auth-field-label">Phone Number</label>',
+      '      <input type="tel" id="team-signin-phone" placeholder="Enter your team phone number" autocomplete="tel" required>',
+      '    </div>',
+      '    <div class="auth-field-group">',
+      '      <label for="team-signin-password" class="auth-field-label">Password</label>',
+      '      <div class="auth-pwd-wrap">',
+      '        <input type="password" id="team-signin-password" placeholder="Enter your team password" autocomplete="current-password" required>',
+      '        <button type="button" id="team-pwd-toggle" class="auth-pwd-toggle" aria-label="Show password">',
+      '          <svg class="icon-eye" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+      '            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>',
+      '            <circle cx="12" cy="12" r="3"></circle>',
+      '          </svg>',
+      '          <svg class="icon-eye-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+      '            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>',
+      '            <line x1="1" y1="1" x2="23" y2="23"></line>',
+      '          </svg>',
+      '        </button>',
+      '      </div>',
+      '    </div>',
+      '    <button type="submit" id="team-signin-submit" class="auth-submit-btn">',
+      '      <svg class="btn-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">',
+      '        <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>',
+      '      </svg>',
+      '      <span>Sign In to Team Workspace</span>',
+      '    </button>',
+      '  </form>',
+      '</div>'
+    ].join('\n');
+
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  function wireTeamSignIn() {
+    const triggers = document.querySelectorAll('[data-team-signin="true"]');
+    const modal = ensureTeamSignInModal();
+    const closeBtn = document.getElementById('team-modal-close');
+    const alertBox = document.getElementById('team-modal-alert');
+    const form = document.getElementById('team-signin-form');
+    const emailInput = document.getElementById('team-signin-email');
+    const phoneInput = document.getElementById('team-signin-phone');
+    const passwordInput = document.getElementById('team-signin-password');
+    const pwdToggle = document.getElementById('team-pwd-toggle');
+    const submitBtn = document.getElementById('team-signin-submit');
+    const hpInput = document.getElementById('team-website-hp');
+
+    function showTeamAlert(msg, isError) {
       if (!alertBox) return;
       const span = alertBox.querySelector('.alert-text');
       if (span) span.textContent = msg;
@@ -69,314 +195,117 @@
       alertBox.classList.add('is-visible', isError ? 'is-error' : 'is-success');
     }
 
-    function clearAuthAlert() {
+    function clearTeamAlert() {
       if (!alertBox) return;
       alertBox.classList.remove('is-visible', 'is-error', 'is-success');
     }
 
-    function openModal() {
-      authModal.classList.add('is-open');
-      authModal.setAttribute('aria-hidden', 'false');
+    function openTeamModal() {
+      clearTeamAlert();
+      modal.classList.add('is-open');
+      modal.setAttribute('aria-hidden', 'false');
+      if (emailInput) emailInput.focus();
     }
 
-    function closeModal() {
-      authModal.classList.remove('is-open');
-      authModal.setAttribute('aria-hidden', 'true');
+    function closeTeamModal() {
+      modal.classList.remove('is-open');
+      modal.setAttribute('aria-hidden', 'true');
     }
 
-    if (navTrigger) {
-      navTrigger.addEventListener('click', function (e) {
+    triggers.forEach(function (el) {
+      el.addEventListener('click', function (e) {
         e.preventDefault();
-        openModal();
-      });
-    }
-    if (closeBtn) closeBtn.addEventListener('click', closeModal);
-    if (continueBtn) continueBtn.addEventListener('click', closeModal);
-    authModal.addEventListener('click', function (e) {
-      if (e.target === authModal) closeModal();
-    });
-
-    // Populate registration countries
-    if (regCountry) {
-      COUNTRIES.forEach(function (c, i) {
-        const opt = document.createElement('option');
-        opt.value = c.code;
-        opt.dataset.iso = c.iso;
-        opt.textContent = c.name + ' (' + c.code + ')';
-        if (i === 0) opt.selected = true;
-        regCountry.appendChild(opt);
-      });
-      const syncRegBadge = function () {
-        const sel = regCountry.options[regCountry.selectedIndex];
-        if (regPrefixBadge && sel) {
-          regPrefixBadge.textContent = (sel.dataset.iso || 'KE') + ' ' + sel.value;
-        }
-      };
-      regCountry.addEventListener('change', syncRegBadge);
-      syncRegBadge();
-    }
-
-    // Tab switching
-    function switchTab(mode) {
-      clearAuthAlert();
-      if (profileView) profileView.style.display = 'none';
-      if (tabsBar) tabsBar.style.display = 'grid';
-      if (mode === 'register') {
-        if (tabRegister) tabRegister.classList.add('is-active');
-        if (tabLogin) tabLogin.classList.remove('is-active');
-        if (registerForm) registerForm.style.display = 'block';
-        if (loginForm) loginForm.style.display = 'none';
-      } else {
-        if (tabLogin) tabLogin.classList.add('is-active');
-        if (tabRegister) tabRegister.classList.remove('is-active');
-        if (registerForm) registerForm.style.display = 'none';
-        if (loginForm) loginForm.style.display = 'block';
-      }
-    }
-
-    if (tabRegister) tabRegister.addEventListener('click', function () { switchTab('register'); });
-    if (tabLogin) tabLogin.addEventListener('click', function () { switchTab('login'); });
-
-    // Password toggles
-    function wireToggle(btnId, inputEl) {
-      const btn = document.getElementById(btnId);
-      if (!btn || !inputEl) return;
-      btn.addEventListener('click', function () {
-        const isPwd = inputEl.type === 'password';
-        inputEl.type = isPwd ? 'text' : 'password';
-        btn.classList.toggle('is-visible', isPwd);
-      });
-    }
-    wireToggle('auth-reg-pwd-toggle', regPassword);
-    wireToggle('auth-login-pwd-toggle', loginPassword);
-
-    // Password strength meter
-    const strengthBar = document.getElementById('auth-pwd-strength-bar');
-    const strengthLabel = document.getElementById('auth-pwd-strength-label');
-    const ruleLength = document.getElementById('pwd-rule-length');
-    const ruleCase = document.getElementById('pwd-rule-case');
-    const ruleNumber = document.getElementById('pwd-rule-number');
-    const ruleSpecial = document.getElementById('pwd-rule-special');
-
-    if (regPassword) {
-      regPassword.addEventListener('input', function () {
-        const val = regPassword.value;
-        const hasLen = val.length >= 8;
-        const hasCase = /[a-z]/.test(val) && /[A-Z]/.test(val);
-        const hasNum = /\d/.test(val);
-        const hasSpec = /[^a-zA-Z0-9]/.test(val);
-
-        if (ruleLength) ruleLength.classList.toggle('is-met', hasLen);
-        if (ruleCase) ruleCase.classList.toggle('is-met', hasCase);
-        if (ruleNumber) ruleNumber.classList.toggle('is-met', hasNum);
-        if (ruleSpecial) ruleSpecial.classList.toggle('is-met', hasSpec);
-
-        let score = [hasLen, hasCase, hasNum, hasSpec].filter(Boolean).length;
-        if (!val) score = 0;
-        const labels = ['Enter a password', 'Weak', 'Fair', 'Good', 'Strong'];
-        if (strengthBar) strengthBar.setAttribute('data-level', String(score));
-        if (strengthLabel) {
-          strengthLabel.setAttribute('data-level', String(score));
-          strengthLabel.textContent = labels[score];
-        }
-      });
-    }
-
-    // Category selection highlighting
-    const categoryCards = authModal.querySelectorAll('.auth-category-card');
-    categoryCards.forEach(function (card) {
-      card.addEventListener('click', function () {
-        categoryCards.forEach(function (c) { c.classList.remove('is-selected'); });
-        card.classList.add('is-selected');
+        openTeamModal();
       });
     });
 
-    function showSignedInProfile(email, category, phone) {
-      if (registerForm) registerForm.style.display = 'none';
-      if (loginForm) loginForm.style.display = 'none';
-      if (tabsBar) tabsBar.style.display = 'none';
-      if (profileView) profileView.style.display = 'block';
-      if (profileEmailEl) profileEmailEl.textContent = email || '-';
-      if (profileCategoryEl) profileCategoryEl.textContent = category || 'User';
-      if (profilePhoneEl) profilePhoneEl.textContent = phone || '-';
-    }
+    if (closeBtn) closeBtn.addEventListener('click', closeTeamModal);
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeTeamModal();
+    });
 
-    async function verifyAdminOnServer(email, password, phone) {
-      const resp = await fetch('/api/admin-auth', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest'
-        },
-        credentials: 'same-origin',
-        body: JSON.stringify({ email, password, phone })
+    if (pwdToggle && passwordInput) {
+      pwdToggle.addEventListener('click', function () {
+        const isPwd = passwordInput.type === 'password';
+        passwordInput.type = isPwd ? 'text' : 'password';
+        pwdToggle.classList.toggle('is-visible', isPwd);
       });
-      const data = await resp.json().catch(function () { return {}; });
-      return { ok: resp.ok && data.isAdmin, data };
     }
 
-    // Create Account Submit
-    if (registerForm) {
-      registerForm.addEventListener('submit', async function (e) {
+    if (form) {
+      form.addEventListener('submit', async function (e) {
         e.preventDefault();
-        clearAuthAlert();
-        if (regEmailErr) regEmailErr.textContent = '';
-        if (regPhoneErr) regPhoneErr.textContent = '';
-        if (regPwdErr) regPwdErr.textContent = '';
+        clearTeamAlert();
 
-        const email = String(regEmail ? regEmail.value : '').trim().toLowerCase();
-        const prefix = String(regCountry ? regCountry.value : '+254');
-        const fullPhone = normalizePhoneWithPrefix(regPhone ? regPhone.value : '', prefix);
-        const password = String(regPassword ? regPassword.value : '');
-        const selectedCatEl = authModal.querySelector('input[name="authCategory"]:checked');
-        const category = selectedCatEl ? selectedCatEl.value : 'User';
-
-        if (!email || email.length < 3) {
-          if (regEmailErr) regEmailErr.textContent = 'Enter a valid email or admin identifier.';
-          return;
-        }
-        if (fullPhone.replace(/\D/g, '').length < 8) {
-          if (regPhoneErr) regPhoneErr.textContent = 'Enter a valid phone number.';
-          return;
-        }
-        if (password.length < 8) {
-          if (regPwdErr) regPwdErr.textContent = 'Password must be at least 8 characters.';
+        const websiteHp = hpInput ? hpInput.value.trim() : '';
+        if (websiteHp) {
+          showTeamAlert('Verification failed.', true);
           return;
         }
 
-        if (regSubmitBtn) {
-          regSubmitBtn.disabled = true;
-          regSubmitBtn.classList.add('is-loading');
+        const email = String(emailInput ? emailInput.value : '').trim();
+        const phone = String(phoneInput ? phoneInput.value : '').trim();
+        const password = String(passwordInput ? passwordInput.value : '');
+
+        if (!email || !phone || !password) {
+          showTeamAlert('Please fill in email, phone number, and password.', true);
+          return;
+        }
+
+        if (hasHackingScript(email) || hasHackingScript(phone) || hasHackingScript(password)) {
+          showTeamAlert('Unsupported characters detected in input.', true);
+          return;
+        }
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add('is-loading');
         }
 
         try {
-          // Check server-side whether credentials match authorized Admin account
-          const adminCheck = await verifyAdminOnServer(email, password, fullPhone);
-          if (adminCheck.ok) {
-            showAuthAlert('Admin credentials recognized! Redirecting to Admin Dashboard...', false);
-            window.location.href = adminCheck.data.redirect || 'admin.html';
-            return;
-          }
-
-          if (email === 'admin.account.com') {
-            showAuthAlert('Admin sign-up requires the authorized admin password and phone number.', true);
-            return;
-          }
-
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-            if (regEmailErr) regEmailErr.textContent = 'Please enter a valid email address.';
-            return;
-          }
-
-          const regResp = await fetch('/api/register', {
+          const resp = await fetch('/api/admin-auth', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'X-Requested-With': 'XMLHttpRequest'
             },
-            body: JSON.stringify({ email, phone: fullPhone, password, category })
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              email: email,
+              phone: phone,
+              password: password,
+              website_hp: websiteHp
+            })
           });
-          const regData = await regResp.json().catch(function () { return {}; });
-          if (!regResp.ok) {
-            showAuthAlert(regData.error || 'Could not complete registration.', true);
+          const data = await resp.json().catch(function () {
+            return {};
+          });
+
+          if (!resp.ok || !data.isAdmin) {
+            showTeamAlert(data.error || 'Invalid team credentials.', true);
             return;
           }
 
-          showAuthAlert('Account created successfully!', false);
-          showSignedInProfile(email, category, fullPhone);
-        } catch (err) {
-          console.error('Registration error:', err);
-          showAuthAlert('Unable to connect to authentication server.', true);
-        } finally {
-          if (regSubmitBtn) {
-            regSubmitBtn.disabled = false;
-            regSubmitBtn.classList.remove('is-loading');
-          }
-        }
-      });
-    }
-
-    // Sign In Submit
-    if (loginForm) {
-      loginForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        clearAuthAlert();
-        const email = String(loginEmail ? loginEmail.value : '').trim().toLowerCase();
-        const phone = normalizePhoneWithPrefix(loginPhone ? loginPhone.value : '', '+254');
-        const password = String(loginPassword ? loginPassword.value : '');
-
-        if (!email || !password) {
-          showAuthAlert('Please enter your email and password.', true);
-          return;
-        }
-
-        if (loginSubmitBtn) {
-          loginSubmitBtn.disabled = true;
-          loginSubmitBtn.classList.add('is-loading');
-        }
-
-        try {
-          const adminCheck = await verifyAdminOnServer(email, password, phone);
-          if (adminCheck.ok) {
-            showAuthAlert('Admin verified! Redirecting to Admin Dashboard...', false);
-            window.location.href = adminCheck.data.redirect || 'admin.html';
-            return;
-          }
-          showAuthAlert('For standard accounts, use "Continue with Google" below or create a new account.', true);
+          showTeamAlert('Team credentials verified! Redirecting to Team Workspace...', false);
+          window.location.href = data.redirect || 'admin.html';
         } catch {
-          showAuthAlert('Authentication failed. Please try again.', true);
+          showTeamAlert('Unable to connect to authentication server.', true);
         } finally {
-          if (loginSubmitBtn) {
-            loginSubmitBtn.disabled = false;
-            loginSubmitBtn.classList.remove('is-loading');
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('is-loading');
           }
         }
       });
     }
+  }
 
-    // Google Sign-In via Firebase Auth
-    if (googleBtn) {
-      googleBtn.addEventListener('click', async function () {
-        clearAuthAlert();
-        try {
-          const fb = await import('/assets/js/firebase-client.js');
-          const { auth, googleProvider, db } = await fb.initFirebase();
-          const result = await fb.signInWithPopup(auth, googleProvider);
-          const user = result.user;
-          if (user) {
-            try {
-              await fb.setDoc(fb.doc(db, 'userAccounts', user.uid), {
-                uid: user.uid,
-                email: user.email || 'user@obitech-hub',
-                phone: user.phoneNumber || '+254000000000',
-                category: 'User',
-                role: 'member',
-                createdAt: fb.serverTimestamp()
-              });
-            } catch {
-              // Ignore if profile already exists (immutable createdAt)
-            }
-            showAuthAlert('Signed in with Google!', false);
-            showSignedInProfile(user.email, 'Google Member', user.phoneNumber || 'Not provided');
-          }
-        } catch (err) {
-          console.error('Google Sign-In error:', err);
-          showAuthAlert('Google Sign-In was cancelled or blocked.', true);
-        }
-      });
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!document.querySelector('.sub-header')) {
+      document.body.classList.add('obi-no-subheader');
     }
-
-    if (signOutBtn) {
-      signOutBtn.addEventListener('click', async function () {
-        try {
-          const fb = await import('/assets/js/firebase-client.js');
-          const { auth } = await fb.initFirebase();
-          await fb.signOut(auth);
-        } catch {
-          // ignore
-        }
-        switchTab('register');
-      });
-    }
+    mountTopTicker();
+    mountThemeToggle();
+    wireTeamSignIn();
   });
 })();

@@ -9,20 +9,24 @@
   <meta name="google-site-verification" content="cDmo8grqKZCkB7Zn86VZDkHnTJzoM20b3KHZVKLkRmg">
   <meta name="monetag" content="5f26ac3a94a2c88a30b68aa6b83f9452">
   <meta name="probely-verification" content="9b45484e-4b5c-4816-9133-226bb90d48c5">
-  <meta property="og:image" content="http://obitech.name.ng/logo.png">
+  <meta property="og:image" content="https://obitech-hub.vercel.app/logo.png">
   <meta property="og:title" content="OBITECH HUB">
   <meta property="og:description" content="Protecting the digital world and equipping youths with digital skills">
-  <meta property="og:url" content="http://obitech.name.ng/">
+  <meta property="og:url" content="https://obitech-hub.vercel.app/homepage.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ObiTech-Hub">
+  <meta name="twitter:description" content="Your top priority digital skills hub and Cybersecurity services/Ethical Hacking">
+  <meta name="twitter:image" content="https://obitech-hub.vercel.app/logo.png">
 
   <title>ObiTech-Hub</title>
 
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
-  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="shortcut icon" href="/favicon.png">
   <link rel="apple-touch-icon" href="/favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link href="vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/fontawesome.css">
-  <link rel="stylesheet" href="assets/css/obi-edu-meeting.css?v=20261204">
+  <link rel="stylesheet" href="assets/css/obi-edu-meeting.css?v=20261210">
   <link rel="stylesheet" href="assets/css/owl.css">
   <link rel="stylesheet" href="assets/css/lightbox.css">
   <script>(function(){try{var t=localStorage.getItem('obitech_theme');document.documentElement.classList.add(t==='dark'?'obi-dark':'obi-light');}catch(e){}})();</script>
@@ -43,15 +47,12 @@
                       <ul class="nav">
                           <li class="scroll-to-section"><a href="#top" class="active">Home</a></li>
                           <li><a href="Events.html">SERVICES</a></li>
-                          <li class="scroll-to-section"><a href="#apply">Join Team</a></li>
+                          <li><a href="javascript:void(0)" data-team-signin="true">Team</a></li>
                           <li class="has-sub">
                               <a href="javascript:void(0)">Pages</a>
                               <ul class="sub-menu">
                                   <li><a href="Event-details.html">Services Details</a></li>
                                   <li><a href="data.html">Data Hub</a></li>
-                                  <li><a href="terms-and-conditions.html">Terms and Conditions</a></li>
-                                  <li><a href="privacy-policy.html">Privacy Policy</a></li>
-                                  <li><a href="javascript:void(0)" id="nav-auth-trigger">Create Account / Sign In</a></li>
                               </ul>
                           </li>
                           <li class="scroll-to-section"><a href="#courses">Courses</a></li> 
@@ -736,6 +737,10 @@ By working together, we can create customized technology solutions that drive bu
           <div class="row">
             <div class="col-lg-12">
               <form id="contact-form" class="awesome-contact-form" novalidate>
+                <div class="obi-hp-field" aria-hidden="true">
+                  <label for="contact-website-hp">Website</label>
+                  <input type="text" id="contact-website-hp" name="website_hp" tabindex="-1" autocomplete="off">
+                </div>
                 <div class="form-header">
                   <div>
                     <h2>Get in touch</h2>
@@ -1024,295 +1029,8 @@ By working together, we can create customized technology solutions that drive bu
     <button type="button" id="contact-modal-ok" class="contact-modal-ok">Done</button>
   </div>
 </div>
-<div id="auth-modal" class="auth-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" aria-hidden="true">
-  <div class="auth-modal-card">
-    <button type="button" id="auth-modal-close" class="contact-modal-close" aria-label="Close account popup">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="18" y1="6" x2="6" y2="18"></line>
-        <line x1="6" y1="6" x2="18" y2="18"></line>
-      </svg>
-    </button>
-
-    <div class="auth-modal-header">
-      <div class="auth-modal-badge">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-          <circle cx="8.5" cy="7" r="4"></circle>
-          <line x1="20" y1="8" x2="20" y2="14"></line>
-          <line x1="23" y1="11" x2="17" y2="11"></line>
-        </svg>
-      </div>
-      <div>
-        <h3 id="auth-modal-title">ObiTech-Hub Account</h3>
-        <p>Join our digital skills &amp; cybersecurity community</p>
-      </div>
-    </div>
-
-    <div id="auth-tabs-bar" class="auth-tabs" role="tablist">
-      <button type="button" id="auth-tab-register" class="auth-tab-btn is-active" role="tab">Create Account</button>
-      <button type="button" id="auth-tab-login" class="auth-tab-btn" role="tab">Sign In</button>
-    </div>
-
-    <div id="auth-modal-alert" class="auth-alert" role="alert">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="12" y1="8" x2="12" y2="12"></line>
-        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-      </svg>
-      <span class="alert-text"></span>
-    </div>
-
-    <!-- Create Account Form -->
-    <form id="auth-register-form" class="auth-form" novalidate>
-      <div class="auth-field-group">
-        <label for="auth-reg-email" class="auth-field-label">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-          </svg>
-          <span>Email Address</span>
-        </label>
-        <input type="email" id="auth-reg-email" placeholder="you@yourdomain.com" autocomplete="email" required>
-        <div id="auth-reg-email-error" class="auth-field-error" role="alert"></div>
-      </div>
-
-      <div class="auth-row-2col">
-        <div class="auth-field-group">
-          <label for="auth-reg-country" class="auth-field-label">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="2" y1="12" x2="22" y2="12"></line>
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-            </svg>
-            <span>Country</span>
-          </label>
-          <select id="auth-reg-country" aria-label="Choose country prefix" required></select>
-        </div>
-
-        <div class="auth-field-group">
-          <label for="auth-reg-phone" class="auth-field-label">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-            </svg>
-            <span>Phone Number</span>
-          </label>
-          <div class="auth-phone-wrap">
-            <span id="auth-reg-prefix-badge" class="auth-prefix-badge">KE +254</span>
-            <input type="tel" id="auth-reg-phone" placeholder="712 345 678" autocomplete="tel-national" required>
-          </div>
-          <div id="auth-reg-phone-error" class="auth-field-error" role="alert"></div>
-        </div>
-      </div>
-
-      <div class="auth-field-group">
-        <label for="auth-reg-password" class="auth-field-label">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span>Strong Password</span>
-        </label>
-        <div class="auth-pwd-wrap">
-          <input type="password" id="auth-reg-password" placeholder="Create a strong password" autocomplete="new-password" required>
-          <button type="button" id="auth-reg-pwd-toggle" class="auth-pwd-toggle" aria-label="Show password">
-            <svg class="icon-eye" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-              <circle cx="12" cy="12" r="3"></circle>
-            </svg>
-            <svg class="icon-eye-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-              <line x1="1" y1="1" x2="23" y2="23"></line>
-            </svg>
-          </button>
-        </div>
-        <div class="auth-pwd-meter">
-          <div class="auth-pwd-track"><div id="auth-pwd-strength-bar" class="auth-pwd-fill" data-level="0"></div></div>
-          <span id="auth-pwd-strength-label" class="auth-pwd-label" data-level="0">Enter a password</span>
-        </div>
-        <div class="auth-pwd-rules">
-          <span id="pwd-rule-length" class="auth-pwd-rule">8+ chars</span>
-          <span id="pwd-rule-case" class="auth-pwd-rule">Upper &amp; lower</span>
-          <span id="pwd-rule-number" class="auth-pwd-rule">1+ number</span>
-          <span id="pwd-rule-special" class="auth-pwd-rule">1+ symbol</span>
-        </div>
-        <div id="auth-reg-password-error" class="auth-field-error" role="alert"></div>
-      </div>
-
-      <div class="auth-field-group">
-        <span class="auth-field-label">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-            <path d="M2 17l10 5 10-5"></path>
-            <path d="M2 12l10 5 10-5"></path>
-          </svg>
-          <span>Choose Category</span>
-        </span>
-        <div class="auth-category-grid">
-          <label class="auth-category-card auth-category-card--featured is-selected">
-            <input type="radio" name="authCategory" value="User" checked>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <span>User</span>
-          </label>
-          <label class="auth-category-card">
-            <input type="radio" name="authCategory" value="Teacher">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-            </svg>
-            <span>Teacher</span>
-          </label>
-          <label class="auth-category-card">
-            <input type="radio" name="authCategory" value="Collaborator">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
-            <span>Collaborator</span>
-          </label>
-          <label class="auth-category-card">
-            <input type="radio" name="authCategory" value="Entrepreneur">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
-              <polyline points="17 6 23 6 23 12"></polyline>
-            </svg>
-            <span>Entrepreneur</span>
-          </label>
-          <label class="auth-category-card">
-            <input type="radio" name="authCategory" value="Ethical Hacker">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="4 17 10 11 4 5"></polyline>
-              <line x1="12" y1="19" x2="20" y2="19"></line>
-            </svg>
-            <span>Ethical Hacker</span>
-          </label>
-          <label class="auth-category-card">
-            <input type="radio" name="authCategory" value="Cybersecurity Specialist">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-            </svg>
-            <span>Cybersecurity Specialist</span>
-          </label>
-          <label class="auth-category-card">
-            <input type="radio" name="authCategory" value="Student">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-              <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
-            </svg>
-            <span>Student</span>
-          </label>
-        </div>
-        <div id="auth-category-error" class="auth-field-error" role="alert"></div>
-      </div>
-
-      <button type="submit" id="auth-reg-submit-btn" class="auth-submit-btn">
-        <svg class="btn-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-          <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
-        </svg>
-        <span>Create Account</span>
-      </button>
-    </form>
-
-    <!-- Sign In Form -->
-    <form id="auth-login-form" class="auth-form" style="display: none;" novalidate>
-      <div class="auth-field-group">
-        <label for="auth-login-email" class="auth-field-label">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-          </svg>
-          <span>Email Address</span>
-        </label>
-        <input type="email" id="auth-login-email" placeholder="you@yourdomain.com" autocomplete="email" required>
-        <div id="auth-login-email-error" class="auth-field-error" role="alert"></div>
-      </div>
-
-      <div class="auth-field-group">
-        <label for="auth-login-phone" class="auth-field-label">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-          </svg>
-          <span>Phone Number (Optional)</span>
-        </label>
-        <input type="tel" id="auth-login-phone" placeholder="+254 712 345 678" autocomplete="tel">
-        <div id="auth-login-phone-error" class="auth-field-error" role="alert"></div>
-      </div>
-
-      <div class="auth-field-group">
-        <label for="auth-login-password" class="auth-field-label">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span>Password</span>
-        </label>
-        <div class="auth-pwd-wrap">
-          <input type="password" id="auth-login-password" placeholder="Enter your password" autocomplete="current-password" required>
-          <button type="button" id="auth-login-pwd-toggle" class="auth-pwd-toggle" aria-label="Show password">
-            <svg class="icon-eye" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-              <circle cx="12" cy="12" r="3"></circle>
-            </svg>
-            <svg class="icon-eye-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-              <line x1="1" y1="1" x2="23" y2="23"></line>
-            </svg>
-          </button>
-        </div>
-        <div id="auth-login-password-error" class="auth-field-error" role="alert"></div>
-      </div>
-
-      <button type="submit" id="auth-login-submit-btn" class="auth-submit-btn">
-        <svg class="btn-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-          <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
-        </svg>
-        <span>Sign In</span>
-      </button>
-
-      <div class="auth-divider" aria-hidden="true">
-        <span>or</span>
-      </div>
-
-      <button type="button" id="auth-google-btn" class="auth-google-btn">
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.19-2.08H12z"></path>
-          <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.74-2.46l-3.3-2.56c-.91.61-2.08.98-3.44.98-2.64 0-4.88-1.78-5.68-4.18H2.91v2.63A10 10 0 0 0 12 22z"></path>
-          <path fill="#4A90E2" d="M6.32 13.78A5.98 5.98 0 0 1 6 12c0-.62.11-1.22.32-1.78V7.59H2.91A10 10 0 0 0 2 12c0 1.61.39 3.13 1.07 4.41l3.25-2.63z"></path>
-          <path fill="#FBBC05" d="M12 6.04c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 2.99 14.74 2 12 2a10 10 0 0 0-9.09 5.59l3.41 2.63c.8-2.4 3.04-4.18 5.68-4.18z"></path>
-        </svg>
-        <span>Continue with Google</span>
-      </button>
-    </form>
-
-    <!-- Signed In Profile View -->
-    <div id="auth-profile-view" class="auth-profile-view" style="display: none;">
-      <div class="auth-profile-summary">
-        <div class="auth-profile-row">
-          <span>Email</span>
-          <strong id="auth-profile-email">-</strong>
-        </div>
-        <div class="auth-profile-row">
-          <span>Category</span>
-          <strong id="auth-profile-category">-</strong>
-        </div>
-        <div class="auth-profile-row">
-          <span>Phone</span>
-          <strong id="auth-profile-phone">-</strong>
-        </div>
-      </div>
-      <div class="auth-profile-actions">
-        <button type="button" id="auth-signout-btn" class="auth-secondary-btn">Sign Out</button>
-        <button type="button" id="auth-continue-btn" class="auth-submit-btn">Continue</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script src="assets/js/contact-form.js?v=20261204" defer></script>
-<script src="assets/js/site-controls.js?v=20261204" defer></script>
+<script src="assets/js/form-guard.js?v=20261210" defer></script>
+<script src="assets/js/contact-form.js?v=20261210" defer></script>
+<script src="assets/js/site-controls.js?v=20261210" defer></script>
 </body>
 </html>

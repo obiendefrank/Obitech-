@@ -4,12 +4,16 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="OBITECH-HUB Admin Dashboard for managing certificates, daily news, educational videos (up to 20MB), pictorial presentations, and contact messages.">
+    <meta name="description" content="OBITECH-HUB Team Workspace for managing certificates, news updates, educational videos (up to 20MB), pictorial presentations, and contact messages.">
     <meta name="author" content="OBITECH-HUB">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Team Workspace | OBITECH-HUB">
+    <meta name="twitter:description" content="OBITECH-HUB Team Workspace for certificates, newsroom updates, educational videos, and inquiries.">
+    <meta name="twitter:image" content="https://obitech-hub.vercel.app/logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-    <title>Admin Dashboard | OBITECH-HUB</title>
+    <title>Team Workspace | OBITECH-HUB</title>
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
     <link rel="shortcut icon" href="/favicon.png">
     <link rel="apple-touch-icon" href="/favicon.png">
@@ -19,7 +23,7 @@
 
     <!-- Additional CSS Files -->
     <link rel="stylesheet" href="assets/css/fontawesome.css">
-    <link rel="stylesheet" href="assets/css/obi-edu-meeting.css?v=20261204">
+    <link rel="stylesheet" href="assets/css/obi-edu-meeting.css?v=20261210">
     <link rel="stylesheet" href="assets/css/owl.css">
     <link rel="stylesheet" href="assets/css/lightbox.css">
     <script>(function(){try{var t=localStorage.getItem('obitech_theme');document.documentElement.classList.add(t==='dark'?'obi-dark':'obi-light');}catch(e){}})();</script>
@@ -32,7 +36,7 @@
       <div class="row">
         <div class="col-lg-8 col-sm-8">
           <div class="left-content">
-            <p>OBITECH-HUB — Administrative Control Center</p>
+            <p>OBITECH-HUB — Team Operations &amp; Content Center</p>
           </div>
         </div>
         <div class="col-lg-4 col-sm-4">
@@ -64,11 +68,9 @@
                               <a href="javascript:void(0)">Pages</a>
                               <ul class="sub-menu">
                                   <li><a href="Event-details.html">Services Details</a></li>
-                                  <li><a href="terms-and-conditions.html">Terms &amp; Conditions</a></li>
-                                  <li><a href="privacy-policy.html">Privacy Policy</a></li>
                               </ul>
                           </li>
-                          <li><a href="admin.html" class="active">Admin</a></li>
+                          <li><a href="admin.html" class="active">Team</a></li>
                       </ul>
                       <a class="menu-trigger">
                           <span>Menu</span>
@@ -84,8 +86,8 @@
     <div class="container">
       <div class="row">
         <div class="col-lg-12">
-          <h6>Restricted Management Portal</h6>
-          <h2>Admin Dashboard</h2>
+          <h6>OBITECH-HUB Members Only</h6>
+          <h2>Team Workspace</h2>
         </div>
       </div>
     </div>
@@ -94,40 +96,44 @@
   <section class="Events-page" id="admin-section">
     <div class="container">
 
-      <!-- Admin Login Gate (Shown if not verified yet) -->
+      <!-- Team Login Gate (Shown if not verified yet) -->
       <div id="admin-login-gate" class="hub-section-card" style="max-width: 560px; margin: 0 auto 36px;">
         <div class="hub-section-header">
           <div>
-            <h3>Admin Verification</h3>
-            <p>Sign in with your authorized OBITECH-HUB admin credentials to manage content.</p>
+            <h3>Team Member Verification</h3>
+            <p>Sign in with your authorized OBITECH-HUB team credentials to manage content.</p>
           </div>
-          <span class="hub-badge">Admin Only</span>
+          <span class="hub-badge">Team Only</span>
         </div>
 
         <form id="admin-gate-form" class="admin-panel-form" novalidate>
-          <label for="admin-gate-email" class="form-label" style="font-size: 13px; font-weight: 600;">Admin Email / Identifier</label>
-          <input type="text" id="admin-gate-email" placeholder="Enter admin email identifier" autocomplete="username" required>
+          <div class="obi-hp-field" aria-hidden="true">
+            <label for="admin-gate-hp">Website</label>
+            <input type="text" id="admin-gate-hp" name="website_hp" tabindex="-1" autocomplete="off">
+          </div>
+          <label for="admin-gate-email" class="form-label" style="font-size: 13px; font-weight: 600;">Team Email</label>
+          <input type="text" id="admin-gate-email" placeholder="Enter team email" autocomplete="username" required>
 
-          <label for="admin-gate-phone" class="form-label" style="font-size: 13px; font-weight: 600;">Admin Phone Number</label>
+          <label for="admin-gate-phone" class="form-label" style="font-size: 13px; font-weight: 600;">Team Phone Number</label>
           <input type="tel" id="admin-gate-phone" placeholder="+254..." autocomplete="tel" required>
 
-          <label for="admin-gate-password" class="form-label" style="font-size: 13px; font-weight: 600;">Admin Password</label>
-          <input type="password" id="admin-gate-password" placeholder="Enter admin password" autocomplete="current-password" required>
+          <label for="admin-gate-password" class="form-label" style="font-size: 13px; font-weight: 600;">Team Password</label>
+          <input type="password" id="admin-gate-password" placeholder="Enter team password" autocomplete="current-password" required>
 
           <div id="admin-gate-alert" style="font-size: 13px; margin-bottom: 12px;"></div>
-          <button type="submit" id="admin-gate-submit" class="admin-btn-primary" style="width: 100%;">Unlock Admin Dashboard</button>
+          <button type="submit" id="admin-gate-submit" class="admin-btn-primary" style="width: 100%;">Unlock Team Workspace</button>
         </form>
       </div>
 
-      <!-- Unlocked Admin Dashboard -->
+      <!-- Unlocked Team Workspace -->
       <div id="admin-workspace" style="display: none;">
 
         <!-- Top Stats & Actions -->
         <div class="hub-section-card">
           <div class="hub-section-header">
             <div>
-              <h3>Dashboard Overview</h3>
-              <p id="admin-identity-label">Signed in as OBITECH Administrator</p>
+              <h3>Workspace Overview</h3>
+              <p id="admin-identity-label">Signed in as OBITECH Team Member</p>
             </div>
             <div class="d-flex gap-2 flex-wrap">
               <a href="data.html" class="admin-btn-secondary" style="text-decoration: none;">Preview data.html</a>
@@ -289,18 +295,18 @@
           <div id="admin-news-list" class="row g-3"></div>
         </div>
 
-        <!-- 4. Firebase Contact Form Messages -->
+        <!-- 4. Cloud Contact Form Messages -->
         <div class="hub-section-card">
           <div class="hub-section-header">
             <div>
-              <h3>Firebase Contact Inquiries</h3>
+              <h3>Visitor Contact Inquiries</h3>
               <p>Review messages submitted by visitors from the Contact Us form on homepage.html.</p>
             </div>
-            <button type="button" id="admin-fb-connect-btn" class="admin-btn-secondary">Connect Firebase Admin</button>
+            <button type="button" id="admin-fb-connect-btn" class="admin-btn-secondary">Connect Cloud Sync</button>
           </div>
 
           <div id="admin-fb-status" style="font-size: 13px; color: #475569; margin-bottom: 14px;">
-            Click "Connect Firebase Admin" and sign in with your authorized Google admin account to read and manage saved contact inquiries.
+            Click "Connect Cloud Sync" and sign in with your authorized Google team account to read and manage saved contact inquiries.
           </div>
 
           <div id="admin-messages-list" class="row g-3"></div>
@@ -329,7 +335,9 @@
   <script src="assets/js/video.js"></script>
   <script src="assets/js/slick-slider.js"></script>
   <script src="assets/js/custom.js"></script>
-  <script src="assets/js/admin-dashboard.js?v=20261207" defer></script>
+  <script src="assets/js/form-guard.js?v=20261210" defer></script>
+  <script src="assets/js/site-controls.js?v=20261210" defer></script>
+  <script src="assets/js/admin-dashboard.js?v=20261210" defer></script>
 </body>
 
 </html>

@@ -281,3 +281,141 @@ p {
     color: #ffffff;
     text-decoration: underline;
 }
+
+/* Top RTL Offers & YouTube Ticker */
+body {
+    padding-top: 56px;
+    overflow-y: auto;
+}
+
+.obi-top-ticker {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 34px;
+    z-index: 1200;
+    background: linear-gradient(90deg, #0f172a 0%, #881337 50%, #0f172a 100%);
+    border-bottom: 1px solid rgba(245, 164, 37, 0.45);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+}
+
+.obi-top-ticker-link {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.obi-ticker-badge {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 12px;
+    background: #f5a425;
+    color: #111827;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+
+.obi-ticker-viewport {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.obi-ticker-track {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    animation: obiTickerRtl 34s linear infinite;
+}
+
+.obi-top-ticker:hover .obi-ticker-track {
+    animation-play-state: paused;
+}
+
+.obi-ticker-text {
+    display: inline-block;
+    padding-right: 64px;
+    color: #f8fafc;
+}
+
+@keyframes obiTickerRtl {
+    0% { transform: translateX(0%); }
+    100% { transform: translateX(-50%); }
+}
+
+/* Left-Side "<" Dark / Light Mode Toggle */
+.obi-theme-toggle {
+    position: fixed;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1190;
+    width: 34px;
+    height: 48px;
+    border: 1px solid rgba(245, 164, 37, 0.6);
+    border-left: none;
+    border-radius: 0 12px 12px 0;
+    background: #1f272b;
+    color: #f5a425;
+    font-size: 20px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 2px 4px 16px rgba(0, 0, 0, 0.35);
+    transition: background-color 0.2s ease, color 0.2s ease, width 0.2s ease;
+}
+
+.obi-theme-toggle:hover {
+    background: #a12c2f;
+    color: #ffffff;
+    width: 40px;
+}
+
+/* Light Mode on index.html */
+html.obi-light body {
+    animation: none;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%);
+    color: #0f172a;
+}
+
+html.obi-light .container-siri {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.14);
+}
+
+html.obi-light .container-siri h1 {
+    color: #0f172a;
+    text-shadow: none;
+}
+
+html.obi-light .container-siri p {
+    color: #334155;
+    text-shadow: none;
+}
+
+html.obi-light .legal-links {
+    color: #475569;
+}
+
+html.obi-light .legal-links a {
+    color: #1e293b;
+}
+
+html.obi-light .legal-links a:hover {
+    color: #a12c2f;
+}
+

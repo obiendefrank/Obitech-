@@ -106,7 +106,7 @@
       if (!certs.length) {
         const p = document.createElement('p');
         p.style.color = '#64748b';
-        p.textContent = 'No admin certificates added yet.';
+        p.textContent = 'No team certificates added yet.';
         certList.appendChild(p);
         return;
       }
@@ -173,7 +173,7 @@
       if (!news.length) {
         const p = document.createElement('p');
         p.style.color = '#64748b';
-        p.textContent = 'No custom news posted yet (4 daily briefings remain automated on data.html).';
+        p.textContent = 'No custom news posted yet.';
         newsList.appendChild(p);
         return;
       }
@@ -367,7 +367,7 @@
       } catch (err) {
         if (fbStatus) {
           fbStatus.style.color = '#dc2626';
-          fbStatus.textContent = 'Firebase Admin authorization required to read contact inquiries. Sign in with the authorized admin Google account.';
+          fbStatus.textContent = 'Cloud Sync authorization required to read contact inquiries. Sign in with the authorized Google team account.';
         }
         console.error('Firebase read error:', err);
       }
@@ -377,9 +377,31 @@
       gateForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         if (gateAlert) gateAlert.textContent = '';
+        const hpEl = gateForm.querySelector('input[name="website_hp"]');
+        const websiteHp = hpEl ? hpEl.value.trim() : '';
+        if (websiteHp) {
+          if (gateAlert) {
+            gateAlert.style.color = '#dc2626';
+            gateAlert.textContent = 'Verification failed.';
+          }
+          return;
+        }
         const email = document.getElementById('admin-gate-email').value.trim();
         const phone = document.getElementById('admin-gate-phone').value.trim();
         const password = document.getElementById('admin-gate-password').value;
+
+        if (
+          window.ObiFormGuard &&
+          (window.ObiFormGuard.hasHackingPayload(email) ||
+            window.ObiFormGuard.hasHackingPayload(phone) ||
+            window.ObiFormGuard.hasHackingPayload(password))
+        ) {
+          if (gateAlert) {
+            gateAlert.style.color = '#dc2626';
+            gateAlert.textContent = 'Unsupported characters detected.';
+          }
+          return;
+        }
 
         try {
           const resp = await fetch('/api/admin-auth', {
@@ -389,13 +411,13 @@
               'X-Requested-With': 'XMLHttpRequest'
             },
             credentials: 'same-origin',
-            body: JSON.stringify({ email, phone, password })
+            body: JSON.stringify({ email, phone, password, website_hp: websiteHp })
           });
           const data = await resp.json().catch(() => ({}));
           if (!resp.ok || !data.isAdmin) {
             if (gateAlert) {
               gateAlert.style.color = '#dc2626';
-              gateAlert.textContent = data.error || 'Invalid admin credentials.';
+              gateAlert.textContent = data.error || 'Invalid team credentials.';
             }
             return;
           }
@@ -405,7 +427,7 @@
         } catch {
           if (gateAlert) {
             gateAlert.style.color = '#dc2626';
-            gateAlert.textContent = 'Unable to verify admin credentials.';
+            gateAlert.textContent = 'Unable to verify team credentials.';
           }
         }
       });

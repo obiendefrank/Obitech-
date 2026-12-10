@@ -57,20 +57,28 @@
     { name: 'Austria', iso: 'AT', code: '+43' }
   ];
 
-  const DISPOSABLE_DOMAINS = new Set([
+  const FALLBACK_DISPOSABLE = new Set([
     'mailinator.com',
     'tempmail.com',
+    'temp-mail.org',
     '10minutemail.com',
     'guerrillamail.com',
     'yopmail.com',
     'trashmail.com',
     'throwawaymail.com',
-    'fakeinbox.com'
+    'fakeinbox.com',
+    'dispostable.com',
+    'getnada.com',
+    'maildrop.cc',
+    'mohmal.com'
   ]);
 
   document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('contact-form');
     if (!form) return;
+
+    const guard = window.ObiFormGuard || null;
+    if (guard) guard.registerFormMount(form);
 
     const emailInput = document.getElementById('contact-email');
     const countrySelect = document.getElementById('contact-country');
@@ -89,7 +97,7 @@
     const modalClose = document.getElementById('contact-modal-close');
     const modalOk = document.getElementById('contact-modal-ok');
 
-    // Populate country selector
+    let syncBadge = function () {};
     if (countrySelect) {
       COUNTRIES.forEach(function (c, idx) {
         const opt = document.createElement('option');
@@ -100,7 +108,7 @@
         countrySelect.appendChild(opt);
       });
 
-      const syncBadge = function () {
+      syncBadge = function () {
         const selected = countrySelect.options[countrySelect.selectedIndex];
         if (prefixBadge && selected) {
           prefixBadge.textContent = (selected.dataset.iso || 'KE') + ' ' + selected.value;
@@ -156,6 +164,20 @@
       if (phoneErr) phoneErr.textContent = '';
       if (msgErr) msgErr.textContent = '';
 
+      if (guard) {
+        const botRes = guard.checkBotProtection(form, 600);
+        if (!botRes.ok) {
+          showAlert(botRes.reason || 'Submission blocked by security filter.', true);
+          return;
+        }
+      } else {
+        const hp = form.querySelector('input[name="website_hp"]');
+        if (hp && hp.value.trim()) {
+          showAlert('Submission blocked by security filter.', true);
+          return;
+        }
+      }
+
       const email = String(emailInput ? emailInput.value : '').trim().toLowerCase();
       const countryCode = String(countrySelect ? countrySelect.value : '+254').trim();
       const rawPhone = String(phoneInput ? phoneInput.value : '').trim();
@@ -164,16 +186,32 @@
 
       let valid = true;
       const emailDomain = email.split('@')[1] || '';
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-        if (emailErr) emailErr.textContent = 'Please enter a valid email address.';
-        valid = false;
-      } else if (DISPOSABLE_DOMAINS.has(emailDomain)) {
-        if (emailErr) emailErr.textContent = 'Temporary or disposable email addresses are not allowed.';
+
+      if (guard && (guard.hasHackingPayload(email) || guard.hasHackingPayload(rawPhone) || guard.hasHackingPayload(message))) {
+        showAlert('Unsupported characters or script patterns detected. Please revise your input.', true);
+        return;
+      }
+
+      const emailValid = guard
+        ? guard.isValidStandardEmail(email)
+        : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && !FALLBACK_DISPOSABLE.has(emailDomain);
+
+      if (!emailValid) {
+        if (emailErr) {
+          emailErr.textContent =
+            (guard && guard.isDisposableEmail(email)) || FALLBACK_DISPOSABLE.has(emailDomain)
+              ? 'Temporary or disposable email addresses are not allowed.'
+              : 'Please enter a valid email address.';
+        }
         valid = false;
       }
 
-      if (phoneDigits.length < 6 || phoneDigits.length > 15 || /^(\d)\1{5,}$/.test(phoneDigits)) {
-        if (phoneErr) phoneErr.textContent = 'Please enter a valid phone number.';
+      const phoneValid = guard
+        ? guard.isValidPhoneDigits(rawPhone, countryCode)
+        : phoneDigits.length >= 7 && phoneDigits.length <= 15 && !/^(\d)\1{5,}$/.test(phoneDigits);
+
+      if (!phoneValid) {
+        if (phoneErr) phoneErr.textContent = 'Please enter a valid, real phone number.';
         valid = false;
       }
 
@@ -194,24 +232,17 @@
 
       try {
         const fb = await import('/assets/js/firebase-client.js');
-        const { db, auth } = await fb.initFirebase();
-        const messageId = fb.makeValidDocId('msg');
         const fullPhone = rawPhone.startsWith('+') ? rawPhone : countryCode + phoneDigits;
 
-        try {
-          await fb.setDoc(fb.doc(db, 'contactMessages', messageId), {
-            email: email.slice(0, 150),
-            countryCode: countryCode.slice(0, 16),
-            phone: fullPhone.slice(0, 30),
-            message: message.slice(0, 2000),
-            status: 'new',
-            createdAt: fb.serverTimestamp()
-          });
-        } catch (fsError) {
-          fb.handleFirestoreError(fsError, fb.OperationType.CREATE, 'contactMessages', auth);
-        }
+        await fb.saveContactMessage('msg', {
+          email: email.slice(0, 150),
+          countryCode: countryCode.slice(0, 16),
+          phone: fullPhone.slice(0, 30),
+          message: message.slice(0, 2000)
+        });
 
         form.reset();
+        syncBadge();
         if (charCounter) charCounter.textContent = '0 / 2000';
         showAlert('THANK YOU FOR SUBMITTING YOUR MESSAGE, OUR TEAM WILL REACH TO YOU SOON', false);
         openSuccessModal();

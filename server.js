@@ -12,14 +12,44 @@ const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
 const DATA_STORE_PATH = path.join(UPLOADS_DIR, 'hub-data.json');
 const SITE_URL = 'https://obitech-hub.vercel.app';
 
+// Load local .env file when present without overwriting platform environment variables
+try {
+  const envPath = path.join(ROOT_DIR, '.env');
+  if (fs.existsSync(envPath)) {
+    const rawEnv = fs.readFileSync(envPath, 'utf8');
+    for (const line of rawEnv.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx > 0) {
+        const key = trimmed.slice(0, eqIdx).trim();
+        let val = trimmed.slice(eqIdx + 1).trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        if (!(key in process.env)) {
+          process.env[key] = val;
+        }
+      }
+    }
+  }
+} catch {
+  // Ignore .env read errors in serverless/read-only environments
+}
+
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-// Salted scrypt verification (no plaintext admin credentials in source)
+// Salted scrypt verification (no plaintext credentials in source)
 const SALT = 'obitech_salt_2026_v1';
-const DEFAULT_EMAIL_HASH = '57c001a85b4d4696cdbf79ba2b1310b1ab9b51a0a1353faa93d84522c7d7865e';
+const DEFAULT_EMAIL_HASH = '462e716074e6b844808c1c82ae1c2ad72229b4d63754bb542745499a3bea4825';
 const DEFAULT_PASS_HASH = 'eb15fa48fb970a6e89fd4ab9a65378bbf6c2a96582ec22825c79a312d3cd46e5';
 const DEFAULT_PHONE_HASH = '8e2ee99e132e682a2d3aa139470c692d4078f9ec891a8645f761ca6618b88648';
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+function hasHackingScript(value) {
+  const str = String(value || '');
+  return /<\s*\/?\s*(script|iframe|object|embed|svg|style|link|meta)\b|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|\bon(?:error|load|click|mouseover|focus|submit)\s*=|document\.cookie|window\.location|\beval\s*\(/i.test(str);
+}
 
 app.set('trust proxy', true);
 app.use(express.json({ limit: '1mb' }));
@@ -222,11 +252,14 @@ app.get('/home', (req, res) => {
   res.sendFile(path.join(ROOT_DIR, 'index.html'));
 });
 
-// Admin auth verification (recognizes admin credentials during Sign Up or Sign In)
+// Team auth verification
 app.post('/api/admin-auth', (req, res) => {
-  const { email, password, phone } = req.body || {};
+  const { email, password, phone, website_hp } = req.body || {};
+  if (website_hp && String(website_hp).trim().length > 0) {
+    return res.status(400).json({ ok: false, isAdmin: false, error: 'Verification failed.' });
+  }
   if (!verifyAdminCredentials(email, password, phone)) {
-    return res.status(401).json({ ok: false, isAdmin: false, error: 'Invalid admin credentials' });
+    return res.status(401).json({ ok: false, isAdmin: false, error: 'Invalid team credentials.' });
   }
   const token = signAdminToken(String(email || '').trim().toLowerCase());
   const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
@@ -257,17 +290,23 @@ app.post('/api/admin-logout', (req, res) => {
   return res.json({ ok: true });
 });
 
-// Standard non-admin user registration fallback
+// Standard non-team user registration fallback
 app.post('/api/register', (req, res) => {
-  const { email, phone, password, category } = req.body || {};
+  const { email, phone, password, category, website_hp } = req.body || {};
+  if (website_hp && String(website_hp).trim().length > 0) {
+    return res.status(400).json({ error: 'Blocked automated submission.' });
+  }
   if (!email || !phone || !password || String(password).length < 8) {
     return res.status(400).json({ error: 'Valid email, phone, and 8+ character password are required.' });
   }
-  if (String(email).trim().toLowerCase() === 'admin.account.com') {
-    return res.status(403).json({ error: 'Admin email requires valid admin credentials.' });
+  const normalizedEmail = String(email).trim().toLowerCase();
+  if (hasHackingScript(normalizedEmail) || hasHackingScript(phone) || hasHackingScript(category)) {
+    return res.status(400).json({ error: 'Unsafe characters detected in form input.' });
+  }
+  if (safeHashMatch(normalizedEmail, DEFAULT_EMAIL_HASH)) {
+    return res.status(403).json({ error: 'Reserved team account requires valid team credentials.' });
   }
   const data = readHubData();
-  const normalizedEmail = String(email).trim().toLowerCase();
   if (data.userAccounts.some((u) => u.email === normalizedEmail)) {
     return res.status(409).json({ error: 'An account with this email already exists.' });
   }

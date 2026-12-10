@@ -620,6 +620,30 @@
     if (inlineCertForm) {
       inlineCertForm.addEventListener('submit', async function (e) {
         e.preventDefault();
+        const hpEl = inlineCertForm.querySelector('input[name="website_hp"]');
+        if (hpEl && hpEl.value.trim()) return;
+
+        const recipientVal = document.getElementById('inline-cert-recipient').value.trim();
+        const titleVal = document.getElementById('inline-cert-title').value.trim();
+        const categoryVal = document.getElementById('inline-cert-category').value.trim();
+        const descVal = document.getElementById('inline-cert-desc').value.trim();
+        const imgUrl = document.getElementById('inline-cert-image').value.trim();
+
+        if (
+          window.ObiFormGuard &&
+          (window.ObiFormGuard.hasHackingPayload(recipientVal) ||
+            window.ObiFormGuard.hasHackingPayload(titleVal) ||
+            window.ObiFormGuard.hasHackingPayload(categoryVal) ||
+            window.ObiFormGuard.hasHackingPayload(descVal) ||
+            window.ObiFormGuard.hasHackingPayload(imgUrl))
+        ) {
+          if (inlineCertStatus) {
+            inlineCertStatus.style.color = '#dc2626';
+            inlineCertStatus.textContent = 'Unsupported script or markup characters detected.';
+          }
+          return;
+        }
+
         const fileEl = document.getElementById('inline-cert-file');
         const file = fileEl && fileEl.files ? fileEl.files[0] : null;
         if (file && file.size > MAX_MEDIA_BYTES) {
@@ -634,11 +658,10 @@
           inlineCertStatus.textContent = 'Saving certificate...';
         }
         const fd = new FormData();
-        fd.append('recipientName', document.getElementById('inline-cert-recipient').value.trim());
-        fd.append('title', document.getElementById('inline-cert-title').value.trim());
-        fd.append('category', document.getElementById('inline-cert-category').value.trim());
-        fd.append('description', document.getElementById('inline-cert-desc').value.trim());
-        const imgUrl = document.getElementById('inline-cert-image').value.trim();
+        fd.append('recipientName', recipientVal);
+        fd.append('title', titleVal);
+        fd.append('category', categoryVal);
+        fd.append('description', descVal);
         if (imgUrl) fd.append('imageUrl', imgUrl);
         if (file) fd.append('certificateImage', file);
 

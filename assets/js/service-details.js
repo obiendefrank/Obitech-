@@ -182,10 +182,60 @@
     'fakeinbox.com'
   ]);
 
-  document.addEventListener('DOMContentLoaded', function () {
+  document.addEventListener('DOMContentLoaded', async function () {
     const params = new URLSearchParams(window.location.search);
     const key = String(params.get('service') || '').trim();
-    const service = SERVICES[key] || SERVICES['digital-skills'];
+
+    let activeServices = Object.assign({}, SERVICES);
+    let deletedIds = new Set();
+
+    try {
+      const resp = await fetch('/api/hub-data', { cache: 'no-store' });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (Array.isArray(data.deletedServiceIds)) {
+          deletedIds = new Set(data.deletedServiceIds);
+          deletedIds.forEach(function (delId) {
+            delete activeServices[delId];
+          });
+        }
+        if (Array.isArray(data.services)) {
+          activeServices = {};
+          data.services.forEach(function (srv) {
+            if (srv && srv.id && !deletedIds.has(srv.id)) {
+              activeServices[srv.id] = srv;
+            }
+          });
+        }
+      }
+    } catch {
+      // Fall back to static catalog if offline
+    }
+
+    const activeKeys = Object.keys(activeServices);
+    const isExplicitlyDeleted = Boolean(key && (deletedIds.has(key) || !activeServices[key]));
+    let service = null;
+
+    if (key && activeServices[key]) {
+      service = activeServices[key];
+    } else if (!key && activeKeys.length) {
+      service = activeServices[activeKeys[0]];
+    } else if (isExplicitlyDeleted) {
+      service = {
+        category: 'Service Removed',
+        title: 'Service No Longer Available',
+        costLabel: 'Status',
+        costValue: 'Unavailable',
+        image: 'assets/images/web_security_services.svg',
+        imageAlt: 'Service unavailable',
+        summary: 'This service has been permanently removed from our active catalog.',
+        description: 'Please return to the Services list to explore our currently active training and cybersecurity services.',
+        highlights: ['Browse all active services on the Services page'],
+        isUnavailable: true
+      };
+    } else {
+      service = SERVICES['digital-skills'];
+    }
 
     const heroSub = document.getElementById('service-hero-subtitle');
     const heroTitle = document.getElementById('service-hero-title');
@@ -206,15 +256,19 @@
     if (costValueEl) costValueEl.textContent = service.costValue;
     if (detailImg) {
       detailImg.src = service.image;
-      detailImg.alt = service.imageAlt;
+      detailImg.alt = service.imageAlt || service.title;
     }
     if (detailTitle) detailTitle.textContent = service.title;
     if (detailSummary) detailSummary.textContent = service.summary;
     if (detailDesc) detailDesc.textContent = service.description;
 
+    if (requestBtn && service.isUnavailable) {
+      requestBtn.style.display = 'none';
+    }
+
     if (highlightsList) {
       highlightsList.textContent = '';
-      service.highlights.forEach(function (item) {
+      (Array.isArray(service.highlights) ? service.highlights : []).forEach(function (item) {
         const li = document.createElement('li');
         li.textContent = item;
         highlightsList.appendChild(li);

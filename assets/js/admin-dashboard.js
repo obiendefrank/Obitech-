@@ -23,10 +23,15 @@
     const gateAlert = document.getElementById('admin-gate-alert');
     const logoutBtn = document.getElementById('admin-logout-btn');
 
+    const statServices = document.getElementById('stat-services');
     const statCerts = document.getElementById('stat-certs');
     const statNews = document.getElementById('stat-news');
     const statMedia = document.getElementById('stat-media');
     const statMessages = document.getElementById('stat-messages');
+
+    const serviceForm = document.getElementById('admin-service-form');
+    const serviceStatus = document.getElementById('admin-service-status');
+    const serviceList = document.getElementById('admin-service-list');
 
     const certForm = document.getElementById('admin-cert-form');
     const certStatus = document.getElementById('admin-cert-status');
@@ -71,14 +76,19 @@
     }
 
     async function refreshAll() {
+      let services = [];
       let certs = [];
       let news = [];
       let media = [];
 
       try {
-        const resp = await fetch('/api/hub-data', { credentials: 'same-origin' });
+        const resp = await fetch('/api/hub-data', {
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
         if (resp.ok) {
           const d = await resp.json();
+          services = Array.isArray(d.services) ? d.services : [];
           certs = Array.isArray(d.certificates) ? d.certificates : [];
           news = Array.isArray(d.newsItems) ? d.newsItems : [];
           media = Array.isArray(d.mediaResources) ? d.mediaResources : [];
@@ -87,10 +97,12 @@
         // ignore
       }
 
+      if (statServices) statServices.textContent = String(services.length);
       if (statCerts) statCerts.textContent = String(certs.length);
       if (statNews) statNews.textContent = String(news.length);
       if (statMedia) statMedia.textContent = String(media.length);
 
+      renderServiceList(services);
       renderCertList(certs);
       renderNewsList(news);
       renderMediaList(media);
@@ -98,6 +110,111 @@
       if (fbContext && fbContext.auth && fbContext.auth.currentUser) {
         await loadFirestoreMessages();
       }
+    }
+
+    function renderServiceList(services) {
+      if (!serviceList) return;
+      serviceList.textContent = '';
+      if (!services.length) {
+        const p = document.createElement('p');
+        p.style.color = '#64748b';
+        p.textContent = 'No active services available.';
+        serviceList.appendChild(p);
+        return;
+      }
+
+      services.forEach((srv) => {
+        const col = document.createElement('div');
+        col.className = 'col-md-6';
+        const box = document.createElement('div');
+        box.className = 'news-card';
+
+        const tag = document.createElement('span');
+        tag.className = 'news-card-tag';
+        tag.textContent = srv.category || 'Service';
+
+        if (srv.image && isSafeAssetUrl(srv.image)) {
+          const thumb = document.createElement('img');
+          thumb.src = srv.image.trim();
+          thumb.alt = srv.title || 'Service image';
+          thumb.style.width = '100%';
+          thumb.style.height = '130px';
+          thumb.style.objectFit = 'cover';
+          thumb.style.borderRadius = '8px';
+          thumb.style.marginBottom = '10px';
+          box.appendChild(thumb);
+        }
+
+        const h4 = document.createElement('h4');
+        h4.textContent = srv.title || '';
+
+        const priceLine = document.createElement('p');
+        priceLine.style.fontWeight = '700';
+        priceLine.style.color = '#a12c2f';
+        priceLine.textContent = (srv.costLabel || 'Service Cost') + ': ' + (srv.costValue || 'Custom');
+
+        const summaryP = document.createElement('p');
+        summaryP.textContent = srv.summary || '';
+
+        const actions = document.createElement('div');
+        actions.className = 'news-card-footer';
+
+        const viewLink = document.createElement('a');
+        viewLink.href = 'Event-details.html?service=' + encodeURIComponent(srv.id || '');
+        viewLink.target = '_blank';
+        viewLink.rel = 'noopener noreferrer';
+        viewLink.style.fontWeight = '600';
+        viewLink.textContent = 'View Service';
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'admin-btn-danger';
+        delBtn.textContent = 'Delete Permanently';
+        delBtn.addEventListener('click', async function () {
+          delBtn.disabled = true;
+          delBtn.textContent = 'Deleting...';
+          try {
+            const resp = await fetch('/api/services/' + encodeURIComponent(srv.id), {
+              method: 'DELETE',
+              headers: buildAuthHeaders(),
+              credentials: 'same-origin'
+            });
+            if (!resp.ok) {
+              const errData = await resp.json().catch(() => ({}));
+              if (serviceStatus) {
+                serviceStatus.style.color = '#dc2626';
+                serviceStatus.textContent = errData.error || 'Failed to delete service.';
+              }
+              delBtn.disabled = false;
+              delBtn.textContent = 'Delete Permanently';
+              return;
+            }
+            if (serviceStatus) {
+              serviceStatus.style.color = '#059669';
+              serviceStatus.textContent = 'Service permanently deleted.';
+            }
+            await refreshAll();
+          } catch {
+            if (serviceStatus) {
+              serviceStatus.style.color = '#dc2626';
+              serviceStatus.textContent = 'Network error deleting service.';
+            }
+            delBtn.disabled = false;
+            delBtn.textContent = 'Delete Permanently';
+          }
+        });
+
+        actions.appendChild(viewLink);
+        actions.appendChild(delBtn);
+
+        box.appendChild(tag);
+        box.appendChild(h4);
+        box.appendChild(priceLine);
+        box.appendChild(summaryP);
+        box.appendChild(actions);
+        col.appendChild(box);
+        serviceList.appendChild(col);
+      });
     }
 
     function renderCertList(certs) {
@@ -442,6 +559,85 @@
           credentials: 'same-origin'
         });
         setGateState(false);
+      });
+    }
+
+    if (serviceForm) {
+      serviceForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const fileEl = document.getElementById('admin-service-file');
+        const file = fileEl && fileEl.files ? fileEl.files[0] : null;
+        if (file && file.size > MAX_MEDIA_BYTES) {
+          if (serviceStatus) {
+            serviceStatus.style.color = '#dc2626';
+            serviceStatus.textContent = 'Service image exceeds the 20 MB maximum size.';
+          }
+          return;
+        }
+
+        const title = document.getElementById('admin-service-title').value.trim();
+        const category = document.getElementById('admin-service-category').value.trim();
+        const costLabel = document.getElementById('admin-service-cost-label').value.trim();
+        const costValue = document.getElementById('admin-service-cost-value').value.trim();
+        const filterTag = document.getElementById('admin-service-filter').value;
+        const imageUrl = document.getElementById('admin-service-image').value.trim();
+        const summary = document.getElementById('admin-service-summary').value.trim();
+        const description = document.getElementById('admin-service-desc').value.trim();
+        const highlights = document.getElementById('admin-service-highlights').value.trim();
+
+        if (
+          window.ObiFormGuard &&
+          (window.ObiFormGuard.hasHackingPayload(title) ||
+            window.ObiFormGuard.hasHackingPayload(category) ||
+            window.ObiFormGuard.hasHackingPayload(summary) ||
+            window.ObiFormGuard.hasHackingPayload(description) ||
+            window.ObiFormGuard.hasHackingPayload(imageUrl))
+        ) {
+          if (serviceStatus) {
+            serviceStatus.style.color = '#dc2626';
+            serviceStatus.textContent = 'Unsupported script or markup characters detected.';
+          }
+          return;
+        }
+
+        const fd = new FormData();
+        fd.append('title', title);
+        fd.append('category', category);
+        fd.append('costLabel', costLabel || 'Service Cost');
+        fd.append('costValue', costValue || 'Custom');
+        fd.append('filterTag', filterTag || 'att');
+        fd.append('summary', summary);
+        if (description) fd.append('description', description);
+        if (highlights) fd.append('highlights', highlights);
+        if (imageUrl) fd.append('imageUrl', imageUrl);
+        if (file) fd.append('serviceImage', file);
+
+        if (serviceStatus) {
+          serviceStatus.style.color = '#475569';
+          serviceStatus.textContent = 'Adding service...';
+        }
+
+        const resp = await fetch('/api/services', {
+          method: 'POST',
+          headers: buildAuthHeaders(),
+          credentials: 'same-origin',
+          body: fd
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          if (serviceStatus) {
+            serviceStatus.style.color = '#dc2626';
+            serviceStatus.textContent = data.error || 'Failed to add service.';
+          }
+          return;
+        }
+
+        serviceForm.reset();
+        if (serviceStatus) {
+          serviceStatus.style.color = '#059669';
+          serviceStatus.textContent = 'Service added and published!';
+        }
+        await refreshAll();
       });
     }
 

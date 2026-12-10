@@ -142,31 +142,101 @@
           </div>
 
           <div class="row g-3">
-            <div class="col-md-3 col-6">
+            <div class="col-md col-6">
+              <div class="admin-stat-box">
+                <strong id="stat-services">0</strong>
+                <span>Services</span>
+              </div>
+            </div>
+            <div class="col-md col-6">
               <div class="admin-stat-box">
                 <strong id="stat-certs">0</strong>
                 <span>Certificates</span>
               </div>
             </div>
-            <div class="col-md-3 col-6">
+            <div class="col-md col-6">
               <div class="admin-stat-box">
                 <strong id="stat-news">0</strong>
                 <span>Custom News</span>
               </div>
             </div>
-            <div class="col-md-3 col-6">
+            <div class="col-md col-6">
               <div class="admin-stat-box">
                 <strong id="stat-media">0</strong>
                 <span>Videos &amp; Slides</span>
               </div>
             </div>
-            <div class="col-md-3 col-6">
+            <div class="col-md col-12">
               <div class="admin-stat-box">
                 <strong id="stat-messages">0</strong>
                 <span>Contact Inquiries</span>
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- 0. Services Management -->
+        <div class="hub-section-card">
+          <div class="hub-section-header">
+            <div>
+              <h3>Manage Services</h3>
+              <p>Add new services to Events.html or permanently delete any existing or added service.</p>
+            </div>
+            <span class="hub-badge">Services</span>
+          </div>
+
+          <form id="admin-service-form" class="admin-panel-form mb-4">
+            <div class="row">
+              <div class="col-md-6">
+                <label for="admin-service-title" class="form-label" style="font-size: 13px; font-weight: 600;">Service Title</label>
+                <input type="text" id="admin-service-title" placeholder="e.g. Cloud Security Hardening" maxlength="150" required>
+              </div>
+              <div class="col-md-6">
+                <label for="admin-service-category" class="form-label" style="font-size: 13px; font-weight: 600;">Category Badge</label>
+                <input type="text" id="admin-service-category" placeholder="e.g. Cloud &amp; Infrastructure Security" maxlength="120" required>
+              </div>
+              <div class="col-md-4">
+                <label for="admin-service-cost-label" class="form-label" style="font-size: 13px; font-weight: 600;">Cost Label</label>
+                <input type="text" id="admin-service-cost-label" value="Service Cost" maxlength="60" required>
+              </div>
+              <div class="col-md-4">
+                <label for="admin-service-cost-value" class="form-label" style="font-size: 13px; font-weight: 600;">Price / Fee</label>
+                <input type="text" id="admin-service-cost-value" placeholder="e.g. $250" maxlength="40" required>
+              </div>
+              <div class="col-md-4">
+                <label for="admin-service-filter" class="form-label" style="font-size: 13px; font-weight: 600;">Category Tab on Services Page</label>
+                <select id="admin-service-filter">
+                  <option value="att">New Events</option>
+                  <option value="imp">Important</option>
+                  <option value="soon">Soon</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="admin-service-file" class="form-label" style="font-size: 13px; font-weight: 600;">Upload Service Image (Optional PNG/JPG/WEBP)</label>
+                <input type="file" id="admin-service-file" accept="image/png,image/jpeg,image/webp,image/gif">
+              </div>
+              <div class="col-md-6">
+                <label for="admin-service-image" class="form-label" style="font-size: 13px; font-weight: 600;">Or Service Image URL (Optional https://)</label>
+                <input type="url" id="admin-service-image" placeholder="https://example.com/service.png" maxlength="1000">
+              </div>
+              <div class="col-12">
+                <label for="admin-service-summary" class="form-label" style="font-size: 13px; font-weight: 600;">Short Card Summary</label>
+                <textarea id="admin-service-summary" rows="2" placeholder="Concise summary shown on Events.html..." maxlength="400" required></textarea>
+              </div>
+              <div class="col-md-6">
+                <label for="admin-service-desc" class="form-label" style="font-size: 13px; font-weight: 600;">Full Service Description (Optional)</label>
+                <textarea id="admin-service-desc" rows="2" placeholder="Detailed scope shown on Event-details.html..." maxlength="2000"></textarea>
+              </div>
+              <div class="col-md-6">
+                <label for="admin-service-highlights" class="form-label" style="font-size: 13px; font-weight: 600;">What Is Included (One line per bullet, optional)</label>
+                <textarea id="admin-service-highlights" rows="2" placeholder="24/7 monitoring&#10;Detailed security report" maxlength="1200"></textarea>
+              </div>
+            </div>
+            <div id="admin-service-status" style="font-size: 13px; margin-bottom: 10px;"></div>
+            <button type="submit" class="admin-btn-primary">Add Service</button>
+          </form>
+
+          <div id="admin-service-list" class="row g-3"></div>
         </div>
 
         <!-- 1. Certificates Management -->
@@ -335,9 +405,9 @@
   <script src="assets/js/video.js"></script>
   <script src="assets/js/slick-slider.js"></script>
   <script src="assets/js/custom.js"></script>
-  <script src="assets/js/form-guard.js?v=20261210" defer></script>
-  <script src="assets/js/site-controls.js?v=20261210" defer></script>
-  <script src="assets/js/admin-dashboard.js?v=20261210" defer></script>
+  <script src="assets/js/form-guard.js?v=20261211" defer></script>
+  <script src="assets/js/site-controls.js?v=20261211" defer></script>
+  <script src="assets/js/admin-dashboard.js?v=20261211" defer></script>
 </body>
 
 </html>

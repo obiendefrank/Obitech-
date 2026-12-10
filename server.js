@@ -161,15 +161,203 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
+const DEFAULT_SERVICES = [
+  {
+    id: 'digital-skills',
+    category: 'Digital Skills',
+    title: 'Online & Physical Classes',
+    costLabel: 'Per skill',
+    costValue: '$65',
+    filterTag: 'soon',
+    image: 'assets/images/digital_skills_training_1796675144504.jpg',
+    imageAlt: 'Online and physical digital skills training workshop',
+    summary: 'Helping in building Practical training in computer literacy, online safety, productivity tools, online jobs & technological skills.',
+    description: 'Our Digital Skills program offers both online sessions (via Google Meet on Android or Zoom on Windows) and physical hands-on classes at our Nakuru and Mombasa branches. Learners build real fluency in office productivity suites, digital hygiene, freelance remote-work tools, and foundational software workflows backed by our 30-day satisfaction guarantee.',
+    highlights: [
+      'Hands-on practical assignments & live instructor guidance',
+      'Available both online (Google Meet / Zoom) and at Nakuru & Mombasa branches',
+      'Covers productivity tools, online safety, and remote digital job readiness',
+      'Verified completion certificate eligible upon assessment'
+    ],
+    isBuiltIn: true
+  },
+  {
+    id: 'digital-forensics',
+    category: 'Digital Forensics & Cyber crime investigation',
+    title: 'Forensics & Investigation',
+    costLabel: 'Service Cost',
+    costValue: '$150',
+    filterTag: 'imp',
+    image: 'assets/images/digital_forensics_lab_1796675144404.jpg',
+    imageAlt: 'Digital forensics and cybercrime evidence investigation lab',
+    summary: 'Professional, We help companies and organizations in recovering and analyzing of digital evidence from phones & computers.',
+    description: 'OBITECH-HUB assists individuals, businesses, and institutions in preserving, recovering, and analyzing digital evidence from smartphones, Windows computers, and network logs. Every investigation follows strict chain-of-custody acquisition procedures and produces clear, court-ready forensic findings.',
+    highlights: [
+      'Forensic imaging & deleted-data recovery for phones and computers',
+      'Strict chain-of-custody documentation and timeline reconstruction',
+      'Fraud, cybercrime, and unauthorized access log analysis',
+      'Detailed technical and executive investigation report'
+    ],
+    isBuiltIn: true
+  },
+  {
+    id: 'cybersecurity-audit',
+    category: 'Cybersecurity Audit & vulnerability assessment',
+    title: 'Hire Our Cyber security Team',
+    costLabel: 'Team Cost',
+    costValue: '$500',
+    filterTag: 'soon',
+    image: 'assets/images/cybersecurity_audit_team_1796675144933.jpg',
+    imageAlt: 'Cybersecurity audit and vulnerability assessment team',
+    summary: 'Our Specialist team Identifies and fix security weaknesses before hackers exploit them.',
+    description: 'Designed for SMEs, NGOs, schools, and growing enterprises, our cybersecurity audit evaluates your networks, web applications, cloud permissions, and staff configurations. You receive a prioritized vulnerability matrix and hands-on patching guidance from our specialists.',
+    highlights: [
+      'Comprehensive network, web app, and configuration weakness scanning',
+      'Risk-ranked remediation roadmap tailored to your engineering stack',
+      'Credential, access-control, and firewall posture review',
+      'Post-fix verification re-scan included'
+    ],
+    isBuiltIn: true
+  },
+  {
+    id: 'career-mentorship',
+    category: 'Career Mentorship in Tech & Cybersecurity',
+    title: 'Career Mentorship',
+    costLabel: 'Service Cost',
+    costValue: '$25',
+    filterTag: 'att',
+    image: 'assets/images/tech_career_mentorship_1796675144769.jpg',
+    imageAlt: 'Tech and cybersecurity career mentorship session',
+    summary: 'We provide Guidance, certification prep and hands-on mentorship for aspiring tech professionals.',
+    description: 'Whether you are transitioning into ethical hacking, digital forensics, software engineering, or UI/UX design, our mentors map out a concrete 90-day learning path, review your GitHub/Vercel projects, and prepare you for interviews and industry certifications.',
+    highlights: [
+      'Personalized cybersecurity or software engineering career roadmap',
+      'Portfolio, CV, and live Git/Vercel project review',
+      'Certification preparation strategy and lab practice tips',
+      'Direct Q&A with practicing OBITECH-HUB specialists'
+    ],
+    isBuiltIn: true
+  },
+  {
+    id: 'ethical-hacking',
+    category: 'Ethical Hacking & Penetration Testing',
+    title: 'Hire Our best Team',
+    costLabel: 'Service Fee',
+    costValue: '$550',
+    filterTag: 'att',
+    image: 'assets/images/ethical_hacking_pentest_1796675145574.jpg',
+    imageAlt: 'Ethical hacking and penetration testing workstation',
+    summary: 'We Help by Testing organizations and companies systems like a hacker in order to strengthen the defenses.',
+    description: 'Our ethical hacking team conducts controlled, authorized penetration tests against your web applications, APIs, internal networks, and authentication flows. Instead of automated noise alone, we validate exploitability and show your team exactly how to close every attack path.',
+    highlights: [
+      'Manual & automated OWASP Web, API, and network penetration testing',
+      'Authentication, privilege escalation, and business-logic checks',
+      'Proof-of-concept findings with clear developer remediation steps',
+      'Executive risk summary plus re-test validation after fixes'
+    ],
+    isBuiltIn: true
+  },
+  {
+    id: 'awareness-training',
+    category: 'Cybersecurity Awareness Training',
+    title: 'Awareness & Training',
+    costLabel: 'Training Fee',
+    costValue: '$55',
+    filterTag: 'imp',
+    image: 'assets/images/cybersecurity_awareness_training_1796675145841.jpg',
+    imageAlt: 'Cybersecurity awareness and phishing prevention seminar',
+    summary: "We help organizations, Education institutions, industries and NGO's To Train staff or students to avoid phishing, scams and online threats.",
+    description: 'Human error is the leading entry point in cyber incidents. Our interactive awareness workshops train employees, educators, and students to spot fraudulent emails, SMS/WhatsApp scams, weak passwords, and unsafe downloads using practical real-world drills.',
+    highlights: [
+      'Tailored workshops for organizations, schools, industries, and NGOs',
+      'Practical phishing, scam, and social engineering recognition drills',
+      'Password hygiene, MFA adoption, and safe remote-work habits',
+      'Available virtually nationwide or on-site in Kenya'
+    ],
+    isBuiltIn: true
+  },
+  {
+    id: 'parental-control',
+    category: 'Parental Control & Social Media Safety Solutions',
+    title: 'Control & Safety',
+    costLabel: 'Service Cost',
+    costValue: '$100',
+    filterTag: 'imp att',
+    image: 'assets/images/parental_control_safety.svg',
+    imageAlt: 'Parental control and social media safety protection solutions',
+    summary: 'As a team We help in protecting children and families from online abuse and exposure.',
+    description: 'We help parents, guardians, and schools configure reliable device-level parental controls, DNS content filtering, screen-time boundaries, and private social media safety settings so children can learn online safely without intrusive friction.',
+    highlights: [
+      'Device & home router DNS filtering setup for Android, iOS, and Windows',
+      'Social media privacy hardening and safe account configuration',
+      'Parent & youth orientation on preventing online grooming and scams',
+      'Ongoing support for family safety adjustments'
+    ],
+    isBuiltIn: true
+  },
+  {
+    id: 'it-consultancy',
+    category: 'IT Consultancy & System Security Hardening',
+    title: 'IT & Security',
+    costLabel: 'Service Fee',
+    costValue: '$400',
+    filterTag: 'soon imp',
+    image: 'assets/images/it_security_hardening.svg',
+    imageAlt: 'IT consultancy and system security hardening architecture',
+    summary: 'As a Team We provide Expert advice, setup and hardening of networks, systems and websites.',
+    description: 'Our IT consultancy team partners with growing businesses to design resilient network segmentation, enforce least-privilege access, configure automated backups, and harden servers and workstations against ransomware and misconfigurations.',
+    highlights: [
+      'End-to-end IT architecture advisory & secure network setup',
+      'Server, endpoint, firewall, and cloud configuration hardening',
+      'Encrypted backup strategy and disaster-recovery readiness',
+      'Documentation and handover training for your internal IT staff'
+    ],
+    isBuiltIn: true
+  },
+  {
+    id: 'web-security',
+    category: 'Website & System Security Services',
+    title: 'Web and Security',
+    costLabel: 'Service Cost',
+    costValue: '$400',
+    filterTag: 'att soon',
+    image: 'assets/images/web_security_services.svg',
+    imageAlt: 'Website and system security malware removal and WAF protection',
+    summary: 'Our team help by building Secure website, softwares, malware removal and ongoing protection.',
+    description: 'Whether you need a brand-new security-hardened website, recovery from a website hack/defacement, or ongoing Web Application Firewall (WAF) protection, our engineering and security specialists keep your online presence fast, clean, and protected.',
+    highlights: [
+      'Secure website & web application development with clean code standards',
+      'Rapid malware cleanup, backdoor removal, and blacklist recovery',
+      'HTTPS/TLS, security headers, WAF, and uptime monitoring setup',
+      'Ongoing maintenance and security update protection'
+    ],
+    isBuiltIn: true
+  }
+];
+
 function readHubData() {
+  let raw = {};
   try {
     if (fs.existsSync(DATA_STORE_PATH)) {
-      return JSON.parse(fs.readFileSync(DATA_STORE_PATH, 'utf8'));
+      raw = JSON.parse(fs.readFileSync(DATA_STORE_PATH, 'utf8')) || {};
     }
   } catch {
-    // Fallback to initial structure
+    raw = {};
   }
-  return { certificates: [], newsItems: [], mediaResources: [], userAccounts: [] };
+  const deletedServiceIds = Array.isArray(raw.deletedServiceIds) ? raw.deletedServiceIds : [];
+  const deletedSet = new Set(deletedServiceIds);
+  const services = Array.isArray(raw.services)
+    ? raw.services
+    : DEFAULT_SERVICES.filter((s) => !deletedSet.has(s.id)).map((s) => ({ ...s }));
+
+  return {
+    certificates: Array.isArray(raw.certificates) ? raw.certificates : [],
+    newsItems: Array.isArray(raw.newsItems) ? raw.newsItems : [],
+    mediaResources: Array.isArray(raw.mediaResources) ? raw.mediaResources : [],
+    userAccounts: Array.isArray(raw.userAccounts) ? raw.userAccounts : [],
+    services,
+    deletedServiceIds
+  };
 }
 
 function writeHubData(data) {
@@ -328,13 +516,16 @@ app.post('/api/register', (req, res) => {
   });
 });
 
-// Public read for certificates, custom news, and media resources
+// Public read for certificates, custom news, media resources, and services
 app.get('/api/hub-data', (req, res) => {
   const data = readHubData();
+  res.setHeader('Cache-Control', 'no-store');
   res.json({
     certificates: data.certificates || [],
     newsItems: data.newsItems || [],
-    mediaResources: data.mediaResources || []
+    mediaResources: data.mediaResources || [],
+    services: data.services || [],
+    deletedServiceIds: data.deletedServiceIds || []
   });
 });
 
@@ -440,6 +631,112 @@ app.delete('/api/news/:id', requireAdmin, (req, res) => {
   data.newsItems = data.newsItems.filter((n) => n.id !== req.params.id);
   writeHubData(data);
   return res.json({ ok: true });
+});
+
+// Team-protected services CRUD (add service & permanently delete any service)
+app.post('/api/services', requireAdmin, (req, res) => {
+  const handleSave = (err) => {
+    if (err) {
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+      const msg = err.code === 'LIMIT_FILE_SIZE' ? 'Service image exceeds 20 MB limit.' : err.message;
+      return res.status(status).json({ error: msg });
+    }
+    const { title, category, costLabel, costValue, filterTag, summary, description, highlights, imageUrl } = req.body || {};
+    if (!title || !category || !summary) {
+      if (req.file) fs.unlink(req.file.path, () => {});
+      return res.status(400).json({ error: 'Service title, category, and summary are required.' });
+    }
+    if (
+      hasHackingScript(title) ||
+      hasHackingScript(category) ||
+      hasHackingScript(costLabel) ||
+      hasHackingScript(costValue) ||
+      hasHackingScript(summary) ||
+      hasHackingScript(description) ||
+      hasHackingScript(imageUrl)
+    ) {
+      if (req.file) fs.unlink(req.file.path, () => {});
+      return res.status(400).json({ error: 'Unsupported script or markup characters detected.' });
+    }
+
+    let finalImage = 'assets/images/web_security_services.svg';
+    if (req.file) {
+      finalImage = `/uploads/${req.file.filename}`;
+    } else if (typeof imageUrl === 'string' && /^(\/uploads\/|assets\/|https?:\/\/)/i.test(imageUrl.trim())) {
+      finalImage = imageUrl.trim().slice(0, 1000);
+    }
+
+    const allowedFilters = new Set(['soon', 'imp', 'att']);
+    const cleanFilter = String(filterTag || 'att')
+      .split(/\s+/)
+      .filter((t) => allowedFilters.has(t))
+      .join(' ') || 'att';
+
+    const rawHighlights = Array.isArray(highlights)
+      ? highlights
+      : String(highlights || '')
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+
+    const slugBase = String(title)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'service';
+    const serviceId = `${slugBase}-${crypto.randomUUID().slice(0, 6)}`;
+
+    const data = readHubData();
+    const item = {
+      id: serviceId,
+      category: String(category).trim().slice(0, 120),
+      title: String(title).trim().slice(0, 150),
+      costLabel: String(costLabel || 'Service Cost').trim().slice(0, 60),
+      costValue: String(costValue || 'Custom').trim().slice(0, 40),
+      filterTag: cleanFilter,
+      image: finalImage,
+      imageAlt: String(title).trim().slice(0, 150),
+      summary: String(summary).trim().slice(0, 400),
+      description: String(description || summary).trim().slice(0, 2000),
+      highlights: rawHighlights.length
+        ? rawHighlights.slice(0, 8).map((h) => String(h).slice(0, 240))
+        : ['Delivered by certified OBITECH-HUB specialists', 'Tailored onboarding & 24/7 customer support'],
+      isBuiltIn: false,
+      createdAt: new Date().toISOString()
+    };
+
+    data.services.unshift(item);
+    data.deletedServiceIds = data.deletedServiceIds.filter((id) => id !== item.id);
+    writeHubData(data);
+    return res.status(201).json({ ok: true, item });
+  };
+
+  if (req.is('multipart/form-data')) {
+    return uploadCertImage.single('serviceImage')(req, res, handleSave);
+  }
+  return handleSave(null);
+});
+
+app.delete('/api/services/:id', requireAdmin, (req, res) => {
+  const serviceId = String(req.params.id || '').trim();
+  if (!serviceId) {
+    return res.status(400).json({ error: 'Service ID is required.' });
+  }
+  const data = readHubData();
+  const target = data.services.find((s) => s.id === serviceId);
+  if (target && target.image && target.image.startsWith('/uploads/')) {
+    const fileName = path.basename(target.image);
+    const resolved = path.resolve(UPLOADS_DIR, fileName);
+    if (resolved.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(resolved)) {
+      fs.unlink(resolved, () => {});
+    }
+  }
+  data.services = data.services.filter((s) => s.id !== serviceId);
+  if (!data.deletedServiceIds.includes(serviceId)) {
+    data.deletedServiceIds.push(serviceId);
+  }
+  writeHubData(data);
+  return res.json({ ok: true, deletedId: serviceId });
 });
 
 // Admin-protected educational video (up to 20MB) / pictorial presentation upload

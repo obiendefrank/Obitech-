@@ -71,7 +71,7 @@
     link.appendChild(trackWrap);
     bar.appendChild(link);
 
-    document.body.insertBefore(bar, document.body.firstChild);
+    document.body.appendChild(bar);
   }
 
   function mountThemeToggle() {
@@ -176,6 +176,7 @@
 
   function wireTeamSignIn() {
     const triggers = document.querySelectorAll('[data-team-signin="true"]');
+    if (!triggers.length) return;
     const modal = ensureTeamSignInModal();
     const closeBtn = document.getElementById('team-modal-close');
     const alertBox = document.getElementById('team-modal-alert');

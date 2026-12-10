@@ -40,11 +40,11 @@
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.className = 'obi-top-ticker-link';
-    link.setAttribute('aria-label', 'Watch new ObiTech Digital Solutions videos and offers on YouTube');
+    link.setAttribute('aria-label', 'Watch new ObiTech Digital Solutions videos and tutorials');
 
     const badge = document.createElement('span');
     badge.className = 'obi-ticker-badge';
-    badge.textContent = 'YOUTUBE & OFFERS';
+    badge.textContent = 'NEW VIDEOS';
 
     const trackWrap = document.createElement('span');
     trackWrap.className = 'obi-ticker-viewport';
@@ -53,7 +53,7 @@
     track.className = 'obi-ticker-track';
 
     const tickerCopy =
-      'NEW YOUTUBE VIDEOS & SPECIAL OFFERS: Ethical Hacking & Cybersecurity Labs ($20 Courses)  •  Practical Windows Forensics  •  Online & Physical Digital Skills ($65)  •  Click Here to Watch New Tutorials on ObiTech Digital Solutions YouTube Channel →';
+      'NEW VIDEOS & FEATURED TRAINING: Ethical Hacking & Cybersecurity Labs ($20 Courses)  •  Practical Windows Forensics  •  Online & Physical Digital Skills ($65)  •  Click Here to Watch New Tutorials on ObiTech Digital Solutions Channel →';
 
     const item1 = document.createElement('span');
     item1.className = 'obi-ticker-text';

@@ -75,6 +75,18 @@
       return false;
     }
 
+    function mergeUniqueById(primary, secondary) {
+      const seen = new Set();
+      const out = [];
+      for (const item of [...primary, ...secondary]) {
+        const key = String((item && item.id) || '').trim();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        out.push(item);
+      }
+      return out;
+    }
+
     async function refreshAll() {
       let services = [];
       let certs = [];
@@ -95,6 +107,27 @@
         }
       } catch {
         // ignore
+      }
+
+      try {
+        const fb = fbContext ? fbContext.fb : await import('/assets/js/firebase-client.js');
+        const db = fbContext ? fbContext.db : (await fb.initFirebase()).db;
+        const [certSnap, newsSnap, mediaSnap] = await Promise.all([
+          fb.getDocs(fb.query(fb.collection(db, 'certificates'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
+          fb.getDocs(fb.query(fb.collection(db, 'newsItems'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
+          fb.getDocs(fb.query(fb.collection(db, 'mediaResources'), fb.orderBy('createdAt', 'desc'), fb.limit(50)))
+        ]);
+        const fsCerts = [];
+        const fsNews = [];
+        const fsMedia = [];
+        certSnap.forEach((docSnap) => fsCerts.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
+        newsSnap.forEach((docSnap) => fsNews.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
+        mediaSnap.forEach((docSnap) => fsMedia.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
+        certs = mergeUniqueById(certs, fsCerts);
+        news = mergeUniqueById(news, fsNews);
+        media = mergeUniqueById(media, fsMedia);
+      } catch {
+        // Firestore optional when offline
       }
 
       if (statServices) statServices.textContent = String(services.length);
@@ -263,14 +296,53 @@
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'admin-btn-danger';
-        del.textContent = 'Delete';
+        del.textContent = 'Delete Permanently';
         del.addEventListener('click', async function () {
-          await fetch('/api/certificates/' + encodeURIComponent(cert.id), {
-            method: 'DELETE',
-            headers: buildAuthHeaders(),
-            credentials: 'same-origin'
-          });
-          await refreshAll();
+          if (cert.fromFirestore && !(fbContext && fbContext.auth && fbContext.auth.currentUser)) {
+            if (certStatus) {
+              certStatus.style.color = '#dc2626';
+              certStatus.textContent = 'Click "Connect Cloud Sync" below to permanently delete cloud-stored certificates.';
+            }
+            return;
+          }
+          del.disabled = true;
+          del.textContent = 'Deleting...';
+          try {
+            const resp = await fetch('/api/certificates/' + encodeURIComponent(cert.id), {
+              method: 'DELETE',
+              headers: buildAuthHeaders(),
+              credentials: 'same-origin'
+            });
+            if (fbContext && fbContext.auth && fbContext.auth.currentUser) {
+              try {
+                await fbContext.fb.deleteDoc(fbContext.fb.doc(fbContext.db, 'certificates', cert.id));
+              } catch {
+                // ignore if not stored in Firestore
+              }
+            }
+            if (!resp.ok) {
+              const errData = await resp.json().catch(() => ({}));
+              if (certStatus) {
+                certStatus.style.color = '#dc2626';
+                certStatus.textContent = errData.error || 'Failed to delete certificate.';
+              }
+              del.disabled = false;
+              del.textContent = 'Delete Permanently';
+              return;
+            }
+            if (certStatus) {
+              certStatus.style.color = '#059669';
+              certStatus.textContent = 'Certificate permanently deleted.';
+            }
+            await refreshAll();
+          } catch {
+            if (certStatus) {
+              certStatus.style.color = '#dc2626';
+              certStatus.textContent = 'Network error deleting certificate.';
+            }
+            del.disabled = false;
+            del.textContent = 'Delete Permanently';
+          }
         });
         actions.appendChild(dt);
         actions.appendChild(del);
@@ -316,14 +388,53 @@
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'admin-btn-danger';
-        del.textContent = 'Delete';
+        del.textContent = 'Delete Permanently';
         del.addEventListener('click', async function () {
-          await fetch('/api/news/' + encodeURIComponent(item.id), {
-            method: 'DELETE',
-            headers: buildAuthHeaders(),
-            credentials: 'same-origin'
-          });
-          await refreshAll();
+          if (item.fromFirestore && !(fbContext && fbContext.auth && fbContext.auth.currentUser)) {
+            if (newsStatus) {
+              newsStatus.style.color = '#dc2626';
+              newsStatus.textContent = 'Click "Connect Cloud Sync" below to permanently delete cloud-stored news items.';
+            }
+            return;
+          }
+          del.disabled = true;
+          del.textContent = 'Deleting...';
+          try {
+            const resp = await fetch('/api/news/' + encodeURIComponent(item.id), {
+              method: 'DELETE',
+              headers: buildAuthHeaders(),
+              credentials: 'same-origin'
+            });
+            if (fbContext && fbContext.auth && fbContext.auth.currentUser) {
+              try {
+                await fbContext.fb.deleteDoc(fbContext.fb.doc(fbContext.db, 'newsItems', item.id));
+              } catch {
+                // ignore
+              }
+            }
+            if (!resp.ok) {
+              const errData = await resp.json().catch(() => ({}));
+              if (newsStatus) {
+                newsStatus.style.color = '#dc2626';
+                newsStatus.textContent = errData.error || 'Failed to delete news item.';
+              }
+              del.disabled = false;
+              del.textContent = 'Delete Permanently';
+              return;
+            }
+            if (newsStatus) {
+              newsStatus.style.color = '#059669';
+              newsStatus.textContent = 'News item permanently deleted.';
+            }
+            await refreshAll();
+          } catch {
+            if (newsStatus) {
+              newsStatus.style.color = '#dc2626';
+              newsStatus.textContent = 'Network error deleting news item.';
+            }
+            del.disabled = false;
+            del.textContent = 'Delete Permanently';
+          }
         });
         actions.appendChild(dt);
         actions.appendChild(del);
@@ -384,14 +495,53 @@
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'admin-btn-danger';
-        del.textContent = 'Delete';
+        del.textContent = 'Delete Permanently';
         del.addEventListener('click', async function () {
-          await fetch('/api/media/' + encodeURIComponent(item.id), {
-            method: 'DELETE',
-            headers: buildAuthHeaders(),
-            credentials: 'same-origin'
-          });
-          await refreshAll();
+          if (item.fromFirestore && !(fbContext && fbContext.auth && fbContext.auth.currentUser)) {
+            if (mediaStatus) {
+              mediaStatus.style.color = '#dc2626';
+              mediaStatus.textContent = 'Click "Connect Cloud Sync" below to permanently delete cloud-stored media.';
+            }
+            return;
+          }
+          del.disabled = true;
+          del.textContent = 'Deleting...';
+          try {
+            const resp = await fetch('/api/media/' + encodeURIComponent(item.id), {
+              method: 'DELETE',
+              headers: buildAuthHeaders(),
+              credentials: 'same-origin'
+            });
+            if (fbContext && fbContext.auth && fbContext.auth.currentUser) {
+              try {
+                await fbContext.fb.deleteDoc(fbContext.fb.doc(fbContext.db, 'mediaResources', item.id));
+              } catch {
+                // ignore
+              }
+            }
+            if (!resp.ok) {
+              const errData = await resp.json().catch(() => ({}));
+              if (mediaStatus) {
+                mediaStatus.style.color = '#dc2626';
+                mediaStatus.textContent = errData.error || 'Failed to delete media item.';
+              }
+              del.disabled = false;
+              del.textContent = 'Delete Permanently';
+              return;
+            }
+            if (mediaStatus) {
+              mediaStatus.style.color = '#059669';
+              mediaStatus.textContent = 'Media resource permanently deleted.';
+            }
+            await refreshAll();
+          } catch {
+            if (mediaStatus) {
+              mediaStatus.style.color = '#dc2626';
+              mediaStatus.textContent = 'Network error deleting media item.';
+            }
+            del.disabled = false;
+            del.textContent = 'Delete Permanently';
+          }
         });
         rightWrap.appendChild(del);
 
@@ -465,8 +615,10 @@
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.className = 'admin-btn-danger';
-          delBtn.textContent = 'Delete';
+          delBtn.textContent = 'Delete Permanently';
           delBtn.addEventListener('click', async function () {
+            delBtn.disabled = true;
+            delBtn.textContent = 'Deleting...';
             await fb.deleteDoc(fb.doc(db, 'contactMessages', msg.id));
             await loadFirestoreMessages();
           });
@@ -687,16 +839,16 @@
           }
           return;
         }
-        // Mirror to Firestore when Firebase Admin is connected
-        if (fbContext && fbContext.auth && fbContext.auth.currentUser) {
+        // Mirror to Firestore when Firebase Team Sync is connected (using matching ID so permanent delete clears both)
+        if (fbContext && fbContext.auth && fbContext.auth.currentUser && data.item && data.item.id) {
           try {
             const { fb, db, auth } = fbContext;
-            await fb.setDoc(fb.doc(db, 'certificates', fb.makeValidDocId('cert')), {
+            await fb.setDoc(fb.doc(db, 'certificates', data.item.id), {
               recipientName,
               title: title || 'Certificate of Completion',
               description,
               category: category || 'Cybersecurity & Digital Skills',
-              imageUrl: (data.item && data.item.imageUrl) || imageUrl || '',
+              imageUrl: data.item.imageUrl || imageUrl || '',
               issuedDate: new Date().toISOString().split('T')[0],
               ownerId: auth.currentUser.uid,
               createdAt: fb.serverTimestamp()

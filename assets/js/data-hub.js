@@ -125,27 +125,6 @@
     }
   ];
 
-  const DEFAULT_CERTIFICATES = [
-    {
-      id: 'sample-cert-1',
-      recipientName: 'ObiTech Cybersecurity Cohort',
-      title: 'Certificate in Ethical Hacking & Penetration Testing',
-      description: 'Awarded for completing hands-on vulnerability assessment, network reconnaissance, and defensive hardening labs.',
-      category: 'Cybersecurity & Ethical Hacking',
-      issuedDate: '2026-12-01',
-      isSample: true
-    },
-    {
-      id: 'sample-cert-2',
-      recipientName: 'Digital Forensics Scholars',
-      title: 'Practical Windows & Mobile Forensics',
-      description: 'Recognizes mastery in evidence acquisition, timeline reconstruction, and forensic reporting standards.',
-      category: 'Digital Forensics',
-      issuedDate: '2026-12-01',
-      isSample: true
-    }
-  ];
-
   const DEFAULT_MEDIA = [
     {
       id: 'sample-video-1',
@@ -308,7 +287,7 @@
       }
 
       const mergedCerts = dedupeByIdOrTitle([...fsCerts, ...serverCerts]);
-      certificates = mergedCerts.length ? mergedCerts : DEFAULT_CERTIFICATES;
+      certificates = mergedCerts;
 
       adminNews = dedupeByIdOrTitle([...fsNews, ...serverNews]);
 
@@ -325,6 +304,17 @@
       certsGrid.textContent = '';
       if (certsBadge) {
         certsBadge.textContent = certificates.length + (certificates.length === 1 ? ' Certificate' : ' Certificates');
+      }
+
+      if (!certificates.length) {
+        const emptyCol = document.createElement('div');
+        emptyCol.className = 'col-12 text-center py-4';
+        const p = document.createElement('p');
+        p.style.color = '#64748b';
+        p.textContent = 'No verified certificates have been published yet.';
+        emptyCol.appendChild(p);
+        certsGrid.appendChild(emptyCol);
+        return;
       }
 
       certificates.forEach((cert) => {
@@ -387,7 +377,7 @@
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.className = 'admin-btn-danger';
-          delBtn.textContent = 'Delete';
+          delBtn.textContent = 'Delete Permanently';
           delBtn.addEventListener('click', async function () {
             await fetch('/api/certificates/' + encodeURIComponent(cert.id), {
               method: 'DELETE',
@@ -570,7 +560,7 @@
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.className = 'admin-btn-danger';
-          delBtn.textContent = 'Delete';
+          delBtn.textContent = 'Delete Permanently';
           delBtn.addEventListener('click', async function () {
             await fetch('/api/media/' + encodeURIComponent(item.id), {
               method: 'DELETE',

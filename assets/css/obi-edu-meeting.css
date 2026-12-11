@@ -3404,4 +3404,49 @@ html.obi-dark .news-tab-btn:hover {
   }
 }
 
+.security-subhead {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f272b;
+  margin-bottom: 14px;
+}
+
+html.obi-dark .security-subhead {
+  color: #f8fafc;
+}
+
+.security-status-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.security-status-pill.is-blocked {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.security-status-pill.is-failed {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.security-status-pill.is-succeeded {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+html.obi-dark .security-status-pill.is-blocked {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+html.obi-dark .security-status-pill.is-failed {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fcd34d;
+}
 

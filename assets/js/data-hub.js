@@ -611,7 +611,12 @@
       inlineCertForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         const hpEl = inlineCertForm.querySelector('input[name="website_hp"]');
-        if (hpEl && hpEl.value.trim()) return;
+        if (hpEl && hpEl.value.trim()) {
+          if (window.ObiFormGuard && typeof window.ObiFormGuard.reportTrap === 'function') {
+            window.ObiFormGuard.reportTrap('/data.html#inline-cert-form', 'honeypot_field', 'Hidden website_hp filled on Data Hub form');
+          }
+          return;
+        }
 
         const recipientVal = document.getElementById('inline-cert-recipient').value.trim();
         const titleVal = document.getElementById('inline-cert-title').value.trim();
@@ -621,11 +626,13 @@
 
         if (
           window.ObiFormGuard &&
-          (window.ObiFormGuard.hasHackingPayload(recipientVal) ||
-            window.ObiFormGuard.hasHackingPayload(titleVal) ||
-            window.ObiFormGuard.hasHackingPayload(categoryVal) ||
-            window.ObiFormGuard.hasHackingPayload(descVal) ||
-            window.ObiFormGuard.hasHackingPayload(imgUrl))
+          (typeof window.ObiFormGuard.detectAndReportPayload === 'function'
+            ? window.ObiFormGuard.detectAndReportPayload('/data.html#inline-cert-form', [recipientVal, titleVal, categoryVal, descVal, imgUrl])
+            : window.ObiFormGuard.hasHackingPayload(recipientVal) ||
+              window.ObiFormGuard.hasHackingPayload(titleVal) ||
+              window.ObiFormGuard.hasHackingPayload(categoryVal) ||
+              window.ObiFormGuard.hasHackingPayload(descVal) ||
+              window.ObiFormGuard.hasHackingPayload(imgUrl))
         ) {
           if (inlineCertStatus) {
             inlineCertStatus.style.color = '#dc2626';

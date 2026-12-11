@@ -466,7 +466,12 @@
         const phoneDigits = rawPhone.replace(/\D/g, '');
         const notes = String(reqNotes ? reqNotes.value : '').trim();
 
-        if (guard && (guard.hasHackingPayload(email) || guard.hasHackingPayload(rawPhone) || guard.hasHackingPayload(notes))) {
+        if (
+          guard &&
+          (typeof guard.detectAndReportPayload === 'function'
+            ? guard.detectAndReportPayload('/Event-details.html#service-req-form', [email, rawPhone, notes])
+            : guard.hasHackingPayload(email) || guard.hasHackingPayload(rawPhone) || guard.hasHackingPayload(notes))
+        ) {
           showReqAlert('Unsupported script or markup characters detected.', true);
           return;
         }

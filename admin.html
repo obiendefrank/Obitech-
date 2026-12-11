@@ -23,7 +23,7 @@
 
     <!-- Additional CSS Files -->
     <link rel="stylesheet" href="assets/css/fontawesome.css">
-    <link rel="stylesheet" href="assets/css/obi-edu-meeting.css?v=20261210">
+    <link rel="stylesheet" href="assets/css/obi-edu-meeting.css?v=20261215">
     <link rel="stylesheet" href="assets/css/owl.css">
     <link rel="stylesheet" href="assets/css/lightbox.css">
     <script>(function(){try{var t=localStorage.getItem('obitech_theme');document.documentElement.classList.add(t==='dark'?'obi-dark':'obi-light');}catch(e){}})();</script>
@@ -142,34 +142,40 @@
           </div>
 
           <div class="row g-3">
-            <div class="col-md col-6">
+            <div class="col-lg-2 col-md-4 col-6">
               <div class="admin-stat-box">
                 <strong id="stat-services">0</strong>
                 <span>Services</span>
               </div>
             </div>
-            <div class="col-md col-6">
+            <div class="col-lg-2 col-md-4 col-6">
               <div class="admin-stat-box">
                 <strong id="stat-certs">0</strong>
                 <span>Certificates</span>
               </div>
             </div>
-            <div class="col-md col-6">
+            <div class="col-lg-2 col-md-4 col-6">
               <div class="admin-stat-box">
                 <strong id="stat-news">0</strong>
                 <span>Custom News</span>
               </div>
             </div>
-            <div class="col-md col-6">
+            <div class="col-lg-2 col-md-4 col-6">
               <div class="admin-stat-box">
                 <strong id="stat-media">0</strong>
                 <span>Videos &amp; Slides</span>
               </div>
             </div>
-            <div class="col-md col-12">
+            <div class="col-lg-2 col-md-4 col-6">
               <div class="admin-stat-box">
                 <strong id="stat-messages">0</strong>
                 <span>Contact Inquiries</span>
+              </div>
+            </div>
+            <div class="col-lg-2 col-md-4 col-6">
+              <div class="admin-stat-box">
+                <strong id="stat-blocked-ips">0</strong>
+                <span>Blocked IPs</span>
               </div>
             </div>
           </div>
@@ -382,6 +388,65 @@
           <div id="admin-messages-list" class="row g-3"></div>
         </div>
 
+        <!-- 5. Security Monitor, Honeypot Traps & Blocked IPs -->
+        <div id="admin-security-section" class="hub-section-card">
+          <div class="hub-section-header">
+            <div>
+              <h3>Security Monitor &amp; Blocked IPs</h3>
+              <p>Review tricked attackers, blocked IP addresses, what they targeted, and whether any attempt succeeded.</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap align-items-center">
+              <span class="hub-badge">Protection Active</span>
+              <button type="button" id="admin-security-refresh-btn" class="admin-btn-secondary">Refresh Logs</button>
+              <button type="button" id="admin-security-clear-btn" class="admin-btn-danger" style="padding: 10px 18px; border-radius: 24px;">Clear Logs</button>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-4 col-12">
+              <div class="admin-stat-box">
+                <strong id="sec-summary-blocked">0</strong>
+                <span>Active Blocked IPs</span>
+              </div>
+            </div>
+            <div class="col-md-4 col-6">
+              <div class="admin-stat-box">
+                <strong id="sec-summary-events">0</strong>
+                <span>Trapped / Blocked Events</span>
+              </div>
+            </div>
+            <div class="col-md-4 col-6">
+              <div class="admin-stat-box">
+                <strong id="sec-summary-succeeded">0</strong>
+                <span>Successful Attempts</span>
+              </div>
+            </div>
+          </div>
+
+          <form id="admin-block-ip-form" class="admin-panel-form mb-4">
+            <div class="row align-items-end">
+              <div class="col-md-4">
+                <label for="admin-block-ip-input" class="form-label" style="font-size: 13px; font-weight: 600;">Manual IP Block (Optional)</label>
+                <input type="text" id="admin-block-ip-input" placeholder="e.g. 203.0.113.50" maxlength="64" required>
+              </div>
+              <div class="col-md-5">
+                <label for="admin-block-reason-input" class="form-label" style="font-size: 13px; font-weight: 600;">Reason</label>
+                <input type="text" id="admin-block-reason-input" placeholder="e.g. Suspicious automated scanning" maxlength="200">
+              </div>
+              <div class="col-md-3" style="margin-bottom: 12px;">
+                <button type="submit" class="admin-btn-primary" style="width: 100%;">Block IP</button>
+              </div>
+            </div>
+            <div id="admin-security-status" style="font-size: 13px;"></div>
+          </form>
+
+          <h4 class="security-subhead">Currently Blocked IP Addresses</h4>
+          <div id="admin-blocked-ips-list" class="row g-3 mb-4"></div>
+
+          <h4 class="security-subhead">Honeypot &amp; Threat Target Log</h4>
+          <div id="admin-security-logs-list" class="row g-3"></div>
+        </div>
+
       </div>
     </div>
 
@@ -405,9 +470,9 @@
   <script src="assets/js/video.js"></script>
   <script src="assets/js/slick-slider.js"></script>
   <script src="assets/js/custom.js"></script>
-  <script src="assets/js/form-guard.js?v=20261211" defer></script>
-  <script src="assets/js/site-controls.js?v=20261212" defer></script>
-  <script src="assets/js/admin-dashboard.js?v=20261213" defer></script>
+  <script src="assets/js/form-guard.js?v=20261215" defer></script>
+  <script src="assets/js/site-controls.js?v=20261215" defer></script>
+  <script src="assets/js/admin-dashboard.js?v=20261215" defer></script>
 </body>
 
 </html>

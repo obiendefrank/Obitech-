@@ -49,6 +49,17 @@
     const fbStatus = document.getElementById('admin-fb-status');
     const messagesList = document.getElementById('admin-messages-list');
 
+    const statBlockedIps = document.getElementById('stat-blocked-ips');
+    const secSummaryBlocked = document.getElementById('sec-summary-blocked');
+    const secSummaryEvents = document.getElementById('sec-summary-events');
+    const secSummarySucceeded = document.getElementById('sec-summary-succeeded');
+    const secRefreshBtn = document.getElementById('admin-security-refresh-btn');
+    const secClearBtn = document.getElementById('admin-security-clear-btn');
+    const secBlockForm = document.getElementById('admin-block-ip-form');
+    const secStatus = document.getElementById('admin-security-status');
+    const blockedIpsList = document.getElementById('admin-blocked-ips-list');
+    const securityLogsList = document.getElementById('admin-security-logs-list');
+
     function setGateState(authenticated) {
       if (loginGate) loginGate.style.display = authenticated ? 'none' : 'block';
       if (workspace) workspace.style.display = authenticated ? 'block' : 'none';
@@ -143,6 +154,225 @@
       if (fbContext && fbContext.auth && fbContext.auth.currentUser) {
         await loadFirestoreMessages();
       }
+
+      await loadSecurityReport();
+    }
+
+    function formatTimestamp(iso) {
+      if (!iso) return '';
+      try {
+        return new Date(iso).toLocaleString();
+      } catch {
+        return String(iso);
+      }
+    }
+
+    async function loadSecurityReport() {
+      try {
+        const resp = await fetch('/api/security/report', {
+          headers: buildAuthHeaders(),
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
+        if (!resp.ok) return;
+        const d = await resp.json();
+        const blockedIps = Array.isArray(d.blockedIps) ? d.blockedIps : [];
+        const logs = Array.isArray(d.securityLogs) ? d.securityLogs : [];
+        const stats = d.stats || {};
+
+        const blockedCount = typeof stats.blockedIpCount === 'number' ? stats.blockedIpCount : blockedIps.length;
+        const eventCount = typeof stats.totalEvents === 'number' ? stats.totalEvents : logs.length;
+        const succeededCount = typeof stats.successfulAttacks === 'number' ? stats.successfulAttacks : 0;
+
+        if (statBlockedIps) statBlockedIps.textContent = String(blockedCount);
+        if (secSummaryBlocked) secSummaryBlocked.textContent = String(blockedCount);
+        if (secSummaryEvents) secSummaryEvents.textContent = String(eventCount);
+        if (secSummarySucceeded) secSummarySucceeded.textContent = String(succeededCount);
+
+        renderBlockedIps(blockedIps);
+        renderSecurityLogs(logs);
+      } catch {
+        // Ignore transient fetch issues
+      }
+    }
+
+    function renderBlockedIps(blockedIps) {
+      if (!blockedIpsList) return;
+      blockedIpsList.textContent = '';
+      if (!blockedIps.length) {
+        const p = document.createElement('p');
+        p.style.color = '#64748b';
+        p.textContent = 'No IP addresses are currently blocked.';
+        blockedIpsList.appendChild(p);
+        return;
+      }
+
+      blockedIps.forEach((entry) => {
+        const col = document.createElement('div');
+        col.className = 'col-md-6';
+        const box = document.createElement('div');
+        box.className = 'news-card';
+
+        const headerRow = document.createElement('div');
+        headerRow.className = 'd-flex justify-content-between align-items-center mb-2 flex-wrap gap-2';
+
+        const ipTitle = document.createElement('h4');
+        ipTitle.style.marginBottom = '0';
+        ipTitle.textContent = entry.ip || 'Unknown IP';
+
+        const badge = document.createElement('span');
+        badge.className = 'security-status-pill is-blocked';
+        badge.textContent = 'Blocked (' + String(entry.hitCount || 1) + ' hits)';
+
+        headerRow.appendChild(ipTitle);
+        headerRow.appendChild(badge);
+
+        const targetLine = document.createElement('p');
+        targetLine.style.marginBottom = '6px';
+        targetLine.textContent = 'Target: ' + (entry.target || '/');
+
+        const reasonLine = document.createElement('p');
+        reasonLine.textContent = 'Reason: ' + (entry.reason || 'Honeypot trap triggered');
+
+        const footer = document.createElement('div');
+        footer.className = 'news-card-footer align-items-center';
+
+        const timeSpan = document.createElement('span');
+        timeSpan.textContent = 'Blocked: ' + formatTimestamp(entry.blockedAt);
+
+        const unblockBtn = document.createElement('button');
+        unblockBtn.type = 'button';
+        unblockBtn.className = 'admin-btn-secondary';
+        unblockBtn.style.padding = '5px 12px';
+        unblockBtn.style.fontSize = '12px';
+        unblockBtn.textContent = 'Unblock IP';
+        unblockBtn.addEventListener('click', async function () {
+          unblockBtn.disabled = true;
+          unblockBtn.textContent = 'Unblocking...';
+          try {
+            const resp = await fetch('/api/security/blocked-ips/' + encodeURIComponent(entry.ip), {
+              method: 'DELETE',
+              headers: buildAuthHeaders(),
+              credentials: 'same-origin'
+            });
+            if (resp.ok) {
+              if (secStatus) {
+                secStatus.style.color = '#059669';
+                secStatus.textContent = 'Unblocked IP ' + entry.ip + '.';
+              }
+              await loadSecurityReport();
+            } else {
+              unblockBtn.disabled = false;
+              unblockBtn.textContent = 'Unblock IP';
+            }
+          } catch {
+            unblockBtn.disabled = false;
+            unblockBtn.textContent = 'Unblock IP';
+          }
+        });
+
+        footer.appendChild(timeSpan);
+        footer.appendChild(unblockBtn);
+
+        box.appendChild(headerRow);
+        box.appendChild(targetLine);
+        box.appendChild(reasonLine);
+        box.appendChild(footer);
+        col.appendChild(box);
+        blockedIpsList.appendChild(col);
+      });
+    }
+
+    function renderSecurityLogs(logs) {
+      if (!securityLogsList) return;
+      securityLogsList.textContent = '';
+      if (!logs.length) {
+        const p = document.createElement('p');
+        p.style.color = '#64748b';
+        p.textContent = 'No honeypot hits or suspicious attack activity logged yet.';
+        securityLogsList.appendChild(p);
+        return;
+      }
+
+      logs.forEach((log) => {
+        const col = document.createElement('div');
+        col.className = 'col-md-6';
+        const box = document.createElement('div');
+        box.className = 'news-card';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'd-flex justify-content-between align-items-center mb-2 flex-wrap gap-2';
+
+        const catTag = document.createElement('span');
+        catTag.className = 'news-card-tag';
+        catTag.style.marginBottom = '0';
+        catTag.textContent = (log.method || 'GET') + ' · ' + (log.category || 'Security Event');
+
+        const outcomeBadge = document.createElement('span');
+        outcomeBadge.className = log.succeeded
+          ? 'security-status-pill is-succeeded'
+          : 'security-status-pill is-failed';
+        outcomeBadge.textContent = log.succeeded
+          ? 'Succeeded'
+          : log.outcome || 'Unsuccessful (Blocked)';
+
+        topRow.appendChild(catTag);
+        topRow.appendChild(outcomeBadge);
+
+        const h4 = document.createElement('h4');
+        h4.textContent = 'IP: ' + (log.ip || 'unknown');
+
+        const targetP = document.createElement('p');
+        targetP.style.fontWeight = '600';
+        targetP.style.marginBottom = '6px';
+        targetP.textContent = 'Targeted: ' + (log.target || '/');
+
+        const detailP = document.createElement('p');
+        const uaSnippet = log.userAgent ? ' · Agent: ' + log.userAgent : '';
+        detailP.textContent = (log.detail || 'Intercepted by security protection') + uaSnippet;
+
+        const footer = document.createElement('div');
+        footer.className = 'news-card-footer align-items-center';
+
+        const timeSpan = document.createElement('span');
+        timeSpan.textContent = formatTimestamp(log.timestamp);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'admin-btn-danger';
+        delBtn.textContent = 'Delete Permanently';
+        delBtn.addEventListener('click', async function () {
+          delBtn.disabled = true;
+          delBtn.textContent = 'Deleting...';
+          try {
+            const resp = await fetch('/api/security/logs/' + encodeURIComponent(log.id), {
+              method: 'DELETE',
+              headers: buildAuthHeaders(),
+              credentials: 'same-origin'
+            });
+            if (resp.ok) {
+              await loadSecurityReport();
+            } else {
+              delBtn.disabled = false;
+              delBtn.textContent = 'Delete Permanently';
+            }
+          } catch {
+            delBtn.disabled = false;
+            delBtn.textContent = 'Delete Permanently';
+          }
+        });
+
+        footer.appendChild(timeSpan);
+        footer.appendChild(delBtn);
+
+        box.appendChild(topRow);
+        box.appendChild(h4);
+        box.appendChild(targetP);
+        box.appendChild(detailP);
+        box.appendChild(footer);
+        col.appendChild(box);
+        securityLogsList.appendChild(col);
+      });
     }
 
     function renderServiceList(services) {
@@ -649,6 +879,9 @@
         const hpEl = gateForm.querySelector('input[name="website_hp"]');
         const websiteHp = hpEl ? hpEl.value.trim() : '';
         if (websiteHp) {
+          if (window.ObiFormGuard && typeof window.ObiFormGuard.reportTrap === 'function') {
+            window.ObiFormGuard.reportTrap('/admin.html#admin-gate-form', 'honeypot_field', 'Hidden website_hp field filled on Team sign-in page');
+          }
           if (gateAlert) {
             gateAlert.style.color = '#dc2626';
             gateAlert.textContent = 'Verification failed.';
@@ -661,9 +894,11 @@
 
         if (
           window.ObiFormGuard &&
-          (window.ObiFormGuard.hasHackingPayload(email) ||
-            window.ObiFormGuard.hasHackingPayload(phone) ||
-            window.ObiFormGuard.hasHackingPayload(password))
+          (typeof window.ObiFormGuard.detectAndReportPayload === 'function'
+            ? window.ObiFormGuard.detectAndReportPayload('/admin.html#admin-gate-form', [email, phone, password])
+            : window.ObiFormGuard.hasHackingPayload(email) ||
+              window.ObiFormGuard.hasHackingPayload(phone) ||
+              window.ObiFormGuard.hasHackingPayload(password))
         ) {
           if (gateAlert) {
             gateAlert.style.color = '#dc2626';
@@ -960,6 +1195,68 @@
           }
           console.error('Firebase connect error:', err);
         }
+      });
+    }
+
+    if (secRefreshBtn) {
+      secRefreshBtn.addEventListener('click', async function () {
+        await loadSecurityReport();
+        if (secStatus) {
+          secStatus.style.color = '#059669';
+          secStatus.textContent = 'Security log refreshed.';
+        }
+      });
+    }
+
+    if (secClearBtn) {
+      secClearBtn.addEventListener('click', async function () {
+        secClearBtn.disabled = true;
+        try {
+          const resp = await fetch('/api/security/logs', {
+            method: 'DELETE',
+            headers: buildAuthHeaders(),
+            credentials: 'same-origin'
+          });
+          if (resp.ok) {
+            if (secStatus) {
+              secStatus.style.color = '#059669';
+              secStatus.textContent = 'Security logs cleared.';
+            }
+            await loadSecurityReport();
+          }
+        } finally {
+          secClearBtn.disabled = false;
+        }
+      });
+    }
+
+    if (secBlockForm) {
+      secBlockForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const ipVal = document.getElementById('admin-block-ip-input').value.trim();
+        const reasonVal = document.getElementById('admin-block-reason-input').value.trim();
+        if (!ipVal) return;
+
+        const resp = await fetch('/api/security/block', {
+          method: 'POST',
+          headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+          credentials: 'same-origin',
+          body: JSON.stringify({ ip: ipVal, reason: reasonVal || 'Manually blocked by Team' })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          if (secStatus) {
+            secStatus.style.color = '#dc2626';
+            secStatus.textContent = data.error || 'Failed to block IP address.';
+          }
+          return;
+        }
+        secBlockForm.reset();
+        if (secStatus) {
+          secStatus.style.color = '#059669';
+          secStatus.textContent = 'Blocked IP ' + data.ip + '.';
+        }
+        await loadSecurityReport();
       });
     }
 

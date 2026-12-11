@@ -240,6 +240,9 @@
 
         const websiteHp = hpInput ? hpInput.value.trim() : '';
         if (websiteHp) {
+          if (window.ObiFormGuard && typeof window.ObiFormGuard.reportTrap === 'function') {
+            window.ObiFormGuard.reportTrap('/#team-signin-form', 'honeypot_field', 'Hidden website_hp field filled in Team Sign-In modal');
+          }
           showTeamAlert('Verification failed.', true);
           return;
         }
@@ -254,6 +257,9 @@
         }
 
         if (hasHackingScript(email) || hasHackingScript(phone) || hasHackingScript(password)) {
+          if (window.ObiFormGuard && typeof window.ObiFormGuard.reportTrap === 'function') {
+            window.ObiFormGuard.reportTrap('/#team-signin-form', 'exploit_payload', 'Script/injection payload attempted in Team Sign-In modal');
+          }
           showTeamAlert('Unsupported characters detected in input.', true);
           return;
         }

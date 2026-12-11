@@ -187,7 +187,12 @@
       let valid = true;
       const emailDomain = email.split('@')[1] || '';
 
-      if (guard && (guard.hasHackingPayload(email) || guard.hasHackingPayload(rawPhone) || guard.hasHackingPayload(message))) {
+      if (
+        guard &&
+        (typeof guard.detectAndReportPayload === 'function'
+          ? guard.detectAndReportPayload('/homepage.html#contact-form', [email, rawPhone, message])
+          : guard.hasHackingPayload(email) || guard.hasHackingPayload(rawPhone) || guard.hasHackingPayload(message))
+      ) {
         showAlert('Unsupported characters or script patterns detected. Please revise your input.', true);
         return;
       }

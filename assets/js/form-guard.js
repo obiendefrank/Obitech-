@@ -140,6 +140,38 @@
     return true;
   }
 
+  function reportTrap(target, trigger, detail) {
+    try {
+      fetch('/api/security/trap', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        credentials: 'same-origin',
+        keepalive: true,
+        body: JSON.stringify({
+          target: String(target || window.location.pathname).slice(0, 200),
+          trigger: trigger === 'exploit_payload' ? 'exploit_payload' : 'honeypot_field',
+          detail: String(detail || '').slice(0, 260)
+        })
+      }).catch(function () {});
+    } catch {
+      // Ignore network errors on trap reporting
+    }
+  }
+
+  function detectAndReportPayload(target, values) {
+    const list = Array.isArray(values) ? values : [values];
+    for (let i = 0; i < list.length; i += 1) {
+      if (hasHackingPayload(list[i])) {
+        reportTrap(target, 'exploit_payload', 'Script or injection payload attempted in form field');
+        return true;
+      }
+    }
+    return false;
+  }
+
   function registerFormMount(formEl) {
     if (!formEl) return;
     if (!mountTimes.has(formEl)) {
@@ -151,6 +183,8 @@
     if (!formEl) return { ok: true };
     const hp = formEl.querySelector('input[name="website_hp"]');
     if (hp && String(hp.value || '').trim().length > 0) {
+      const target = window.location.pathname + '#' + (formEl.id || 'form');
+      reportTrap(target, 'honeypot_field', 'Hidden website_hp honeypot field filled');
       return { ok: false, reason: 'Automated submission blocked.' };
     }
     const mountedAt = mountTimes.get(formEl) || 0;
@@ -168,6 +202,8 @@
 
   global.ObiFormGuard = Object.freeze({
     hasHackingPayload,
+    detectAndReportPayload,
+    reportTrap,
     isDisposableEmail,
     isValidStandardEmail,
     isValidPhoneDigits,

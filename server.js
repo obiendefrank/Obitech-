@@ -51,8 +51,22 @@ function hasHackingScript(value) {
   return /<\s*\/?\s*(script|iframe|object|embed|svg|style|link|meta)\b|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|\bon(?:error|load|click|mouseover|focus|submit)\s*=|document\.cookie|window\.location|\beval\s*\(/i.test(str);
 }
 
+app.disable('x-powered-by');
 app.set('trust proxy', true);
+
+// Baseline protective headers compatible with iframe previews, Firebase Auth popups, and chat widgets
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  next();
+});
+
 app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: false, limit: '256kb' }));
 
 function normalizePhone(raw) {
   const digits = String(raw || '').replace(/[^\d+]/g, '');
@@ -144,15 +158,25 @@ function isSameOriginMutation(req) {
   }
 }
 
-function requireAdmin(req, res, next) {
+function getSessionFromReq(req) {
   const authHeader = req.headers.authorization || '';
   const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   const cookies = parseCookies(req);
   const cookieToken = cookies.obitech_admin_session || '';
+  return {
+    bearerToken,
+    session: verifyAdminToken(bearerToken) || verifyAdminToken(cookieToken)
+  };
+}
 
-  const session = verifyAdminToken(bearerToken) || verifyAdminToken(cookieToken);
+function hasValidAdminSession(req) {
+  return Boolean(getSessionFromReq(req).session);
+}
+
+function requireAdmin(req, res, next) {
+  const { bearerToken, session } = getSessionFromReq(req);
   if (!session) {
-    return res.status(401).json({ error: 'Admin authentication required' });
+    return res.status(401).json({ error: 'Team authentication required' });
   }
   if (!bearerToken && !isSameOriginMutation(req)) {
     return res.status(403).json({ error: 'Cross-origin request blocked' });
@@ -160,6 +184,72 @@ function requireAdmin(req, res, next) {
   req.adminSession = session;
   return next();
 }
+
+// Security utilities: IP normalization, exploit detection, honeypot traps & IP blocking
+function normalizeIp(raw) {
+  let ip = String(raw || '').trim();
+  if (!ip) return 'unknown';
+  if (ip.includes(',')) ip = ip.split(',')[0].trim();
+  if (ip.startsWith('::ffff:')) ip = ip.slice(7);
+  if (ip === '::1') ip = '127.0.0.1';
+  // Strip IPv4 port if included (e.g. 1.2.3.4:5678)
+  if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(ip)) {
+    ip = ip.split(':')[0];
+  }
+  ip = ip.replace(/[^0-9a-fA-F:.]/g, '').slice(0, 64);
+  return ip || 'unknown';
+}
+
+function getClientIp(req) {
+  const forwarded = req.headers['x-forwarded-for'] || req.headers['x-real-ip'];
+  if (forwarded) return normalizeIp(forwarded);
+  return normalizeIp(req.ip || (req.socket && req.socket.remoteAddress) || '');
+}
+
+const EXPLOIT_SIGNATURES = [
+  { category: 'Path Traversal / LFI', regex: /(?:\.\.[/\\]|%2e%2e(?:%2f|%5c|\/|\\)|\/etc\/(?:passwd|shadow|hosts)|c:\\windows\\win\.ini|\0)/i },
+  { category: 'SQL Injection', regex: /(?:\bunion\s+(?:all\s+)?select\b|\bdrop\s+table\b|\btruncate\s+table\b|'\s*(?:or|and)\s+['"]?\d+['"]?\s*=\s*['"]?\d+|\b(?:sleep|benchmark)\s*\(\s*\d+\s*\)|\bwaitfor\s+delay\b|\bxp_cmdshell\b)/i },
+  { category: 'RCE / Template / Log4Shell', regex: /(?:\$\{\s*(?:jndi|env|sys|lower|upper)\s*:|\{\{\s*7\s*\*\s*7\s*\}\}|\#\{\s*7\s*\*\s*7\s*\}|;\s*(?:cat|ls|id|whoami|uname)\b|\|\s*(?:wget|curl|nc|bash|sh)\b|\bcmd\.exe\b|\/bin\/sh\b)/i },
+  { category: 'XSS / Script Injection', regex: /(?:<\s*\/?\s*(?:script|iframe|object|embed|svg)\b|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|\bon(?:error|load|mouseover|focus)\s*=|document\.cookie|\beval\s*\()/i }
+];
+
+function detectExploitSignature(value) {
+  const raw = String(value || '');
+  if (!raw) return null;
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    decoded = raw;
+  }
+  for (const sig of EXPLOIT_SIGNATURES) {
+    if (sig.regex.test(raw) || sig.regex.test(decoded)) {
+      return sig.category;
+    }
+  }
+  return null;
+}
+
+function flattenInspectableStrings(obj, depth = 0, out = []) {
+  if (depth > 4 || out.length > 60 || obj == null) return out;
+  if (typeof obj === 'string') {
+    out.push(obj.slice(0, 2000));
+  } else if (Array.isArray(obj)) {
+    for (const item of obj.slice(0, 25)) flattenInspectableStrings(item, depth + 1, out);
+  } else if (typeof obj === 'object') {
+    for (const [k, v] of Object.entries(obj).slice(0, 30)) {
+      out.push(String(k));
+      flattenInspectableStrings(v, depth + 1, out);
+    }
+  }
+  return out;
+}
+
+const failedAuthAttempts = new Map();
+const blockedRetryThrottle = new Map();
+const MAX_SECURITY_LOGS = 250;
+const AUTH_WINDOW_MS = 10 * 60 * 1000;
+const AUTH_MAX_FAILURES = 8;
 
 const DEFAULT_SERVICES = [
   {
@@ -356,13 +446,187 @@ function readHubData() {
     mediaResources: Array.isArray(raw.mediaResources) ? raw.mediaResources : [],
     userAccounts: Array.isArray(raw.userAccounts) ? raw.userAccounts : [],
     services,
-    deletedServiceIds
+    deletedServiceIds,
+    blockedIps: Array.isArray(raw.blockedIps) ? raw.blockedIps : [],
+    securityLogs: Array.isArray(raw.securityLogs) ? raw.securityLogs : []
   };
 }
 
 function writeHubData(data) {
   fs.writeFileSync(DATA_STORE_PATH, JSON.stringify(data, null, 2), 'utf8');
 }
+
+function recordSecurityEvent({
+  ip,
+  target,
+  method = 'GET',
+  category = 'Honeypot Trap',
+  outcome = 'Blocked (Unsuccessful)',
+  succeeded = false,
+  userAgent = '',
+  detail = '',
+  shouldBlock = true,
+  blockReason = ''
+}) {
+  const cleanIp = normalizeIp(ip);
+  const now = new Date().toISOString();
+  const data = readHubData();
+
+  const logEntry = {
+    id: crypto.randomUUID(),
+    ip: cleanIp,
+    target: String(target || '/').slice(0, 300),
+    method: String(method || 'GET').toUpperCase().slice(0, 12),
+    category: String(category || 'Security Event').slice(0, 80),
+    outcome: String(outcome || 'Blocked (Unsuccessful)').slice(0, 80),
+    succeeded: Boolean(succeeded),
+    userAgent: String(userAgent || '').slice(0, 220),
+    detail: String(detail || '').slice(0, 320),
+    timestamp: now
+  };
+
+  data.securityLogs.unshift(logEntry);
+  if (data.securityLogs.length > MAX_SECURITY_LOGS) {
+    data.securityLogs = data.securityLogs.slice(0, MAX_SECURITY_LOGS);
+  }
+
+  if (shouldBlock && cleanIp && cleanIp !== 'unknown') {
+    const existing = data.blockedIps.find((entry) => entry.ip === cleanIp);
+    if (existing) {
+      existing.hitCount = (Number(existing.hitCount) || 1) + 1;
+      existing.lastSeenAt = now;
+      existing.target = logEntry.target;
+      if (blockReason) existing.reason = String(blockReason).slice(0, 200);
+    } else {
+      data.blockedIps.unshift({
+        ip: cleanIp,
+        reason: String(blockReason || category || 'Honeypot trap triggered').slice(0, 200),
+        target: logEntry.target,
+        method: logEntry.method,
+        hitCount: 1,
+        blockedAt: now,
+        lastSeenAt: now
+      });
+    }
+  }
+
+  writeHubData(data);
+  return { logEntry, blocked: Boolean(shouldBlock && cleanIp && cleanIp !== 'unknown') };
+}
+
+function isTeamBypassPath(reqPath) {
+  if (reqPath === '/admin.html' || reqPath === '/admin') return true;
+  if (reqPath === '/api/admin-auth' || reqPath === '/api/admin-session' || reqPath === '/api/admin-logout') return true;
+  if (reqPath.startsWith('/assets/') || reqPath.startsWith('/vendor/')) return true;
+  if (
+    reqPath === '/style.css' ||
+    reqPath === '/favicon.png' ||
+    reqPath === '/logo.png' ||
+    reqPath === '/firebase-applet-config.json'
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function sendBlockedResponse(req, res) {
+  if (req.path.startsWith('/api/')) {
+    return res.status(403).json({
+      error: 'Access denied. Your IP address has been blocked by site security.'
+    });
+  }
+  return res.status(403).type('html').send(
+    [
+      '<!DOCTYPE html>',
+      '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+      '<title>403 Forbidden | OBITECH-HUB</title>',
+      '<style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;}',
+      '.card{max-width:480px;background:#1e293b;border:1px solid #334155;border-radius:16px;padding:32px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4);}',
+      'h1{margin:0 0 12px;font-size:22px;color:#f87171;}p{margin:0;color:#cbd5e1;line-height:1.6;font-size:14px;}</style>',
+      '</head><body><div class="card"><h1>Access Blocked (403)</h1>',
+      '<p>Automated probing or unauthorized security activity was detected from your network address. Access to this site has been restricted.</p>',
+      '</div></body></html>'
+    ].join('')
+  );
+}
+
+// IP Block Guard: enforces active IP blocks across public pages & APIs while preserving Team recovery access
+app.use((req, res, next) => {
+  const clientIp = getClientIp(req);
+  if (!clientIp || clientIp === 'unknown') return next();
+
+  const data = readHubData();
+  const blockEntry = data.blockedIps.find((entry) => entry.ip === clientIp);
+  if (!blockEntry) return next();
+
+  // Signed-in Team members or Team Workspace login/static assets remain reachable so owners never lock themselves out
+  if (hasValidAdminSession(req) || isTeamBypassPath(req.path)) {
+    return next();
+  }
+
+  const nowMs = Date.now();
+  const throttleKey = `${clientIp}:${req.path}`;
+  const lastLoggedMs = blockedRetryThrottle.get(throttleKey) || 0;
+  if (nowMs - lastLoggedMs > 15000) {
+    blockedRetryThrottle.set(throttleKey, nowMs);
+    recordSecurityEvent({
+      ip: clientIp,
+      target: req.originalUrl || req.path,
+      method: req.method,
+      category: 'Blocked IP Retry',
+      outcome: 'Blocked (Unsuccessful)',
+      succeeded: false,
+      userAgent: req.headers['user-agent'] || '',
+      detail: `Blocked request attempted (${blockEntry.reason || 'Prior security block'})`,
+      shouldBlock: true
+    });
+  } else {
+    blockEntry.hitCount = (Number(blockEntry.hitCount) || 1) + 1;
+    blockEntry.lastSeenAt = new Date().toISOString();
+    writeHubData(data);
+  }
+
+  return sendBlockedResponse(req, res);
+});
+
+// Exploit & Injection Guard: intercepts SQLi, XSS, LFI, and RCE/Log4Shell probes before route handlers
+app.use((req, res, next) => {
+  if (req.path === '/api/security/trap') return next();
+  if (hasValidAdminSession(req) && (req.path.startsWith('/api/security/') || req.path.startsWith('/api/admin-'))) {
+    return next();
+  }
+
+  let detected = detectExploitSignature(req.originalUrl);
+  if (!detected && req.body && typeof req.body === 'object') {
+    const strings = flattenInspectableStrings(req.body);
+    for (const s of strings) {
+      detected = detectExploitSignature(s);
+      if (detected) break;
+    }
+  }
+
+  if (!detected) return next();
+
+  const clientIp = getClientIp(req);
+  const adminBypass = hasValidAdminSession(req);
+  recordSecurityEvent({
+    ip: clientIp,
+    target: req.originalUrl || req.path,
+    method: req.method,
+    category: detected,
+    outcome: adminBypass ? 'Blocked (Team Session Exempt from IP Ban)' : 'Blocked (Unsuccessful)',
+    succeeded: false,
+    userAgent: req.headers['user-agent'] || '',
+    detail: `Exploit payload intercepted on ${req.method} ${req.path}`,
+    shouldBlock: !adminBypass,
+    blockReason: `${detected} attempt on ${req.path}`
+  });
+
+  if (req.path.startsWith('/api/')) {
+    return res.status(403).json({ error: 'Request blocked by security protection.' });
+  }
+  return sendBlockedResponse(req, res);
+});
 
 // Configure Multer for up to 20MB educational videos & pictorial presentations
 const ALLOWED_MIME_TYPES = new Set([
@@ -436,19 +700,294 @@ app.get('/sitemap.xml', (req, res) => {
   res.send(xml);
 });
 
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send(
+    [
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /admin.html',
+      'Disallow: /wp-admin/',
+      'Disallow: /wp-login.php',
+      'Disallow: /.env',
+      'Disallow: /.git/',
+      'Disallow: /phpmyadmin/',
+      'Disallow: /backup.sql',
+      'Disallow: /api/debug/env',
+      'Disallow: /api/internal/keys',
+      `Sitemap: ${SITE_URL}/sitemap.xml`,
+      ''
+    ].join('\n')
+  );
+});
+
+// Deceptive Server-Side Honeypot Traps (serve realistic decoys with zero real secrets and block attacker IPs)
+function triggerHoneypotTrap(req, category, detail) {
+  const clientIp = getClientIp(req);
+  const adminBypass = hasValidAdminSession(req);
+  recordSecurityEvent({
+    ip: clientIp,
+    target: req.originalUrl || req.path,
+    method: req.method,
+    category,
+    outcome: adminBypass ? 'Trap Logged (Team Session Exempt from IP Ban)' : 'Blocked (Unsuccessful)',
+    succeeded: false,
+    userAgent: req.headers['user-agent'] || '',
+    detail,
+    shouldBlock: !adminBypass,
+    blockReason: `${category}: ${req.path}`
+  });
+}
+
+app.all(
+  ['/wp-login.php', '/wp-admin', '/wp-admin/*', '/administrator', '/administrator/*', '/admin.php', '/login.php', '/user/login'],
+  (req, res) => {
+    const submittedUser = req.body && (req.body.log || req.body.username || req.body.user) ? ` (user=${String(req.body.log || req.body.username || req.body.user).slice(0, 60)})` : '';
+    triggerHoneypotTrap(req, 'Honeypot CMS Trap', `Probed fake CMS/login endpoint${submittedUser}`);
+    return res.status(200).type('html').send(
+      [
+        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Log In &lsaquo; Site Console &#8212; WordPress</title>',
+        '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f0f0f1;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;}',
+        '.box{width:320px;background:#fff;padding:26px 24px;border:1px solid #c3c4c7;box-shadow:0 1px 3px rgba(0,0,0,.04);}',
+        'h1{font-size:18px;margin:0 0 16px;text-align:center;color:#1d2327;}label{display:block;font-size:13px;margin-bottom:4px;color:#3c434a;}',
+        'input{width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:14px;border:1px solid #8c8f94;border-radius:3px;}',
+        'button{width:100%;background:#2271b1;color:#fff;border:none;padding:9px;border-radius:3px;font-weight:600;cursor:pointer;}',
+        '.err{background:#fff;border-left:4px solid #d63638;padding:10px 12px;margin-bottom:14px;font-size:13px;color:#3c434a;}</style></head>',
+        '<body><div class="box"><h1>Administration Console</h1>',
+        req.method === 'POST' ? '<div class="err"><strong>Error:</strong> The username or password you entered is incorrect.</div>' : '',
+        '<form method="post" action="/wp-login.php"><label>Username or Email Address</label><input type="text" name="log" required>',
+        '<label>Password</label><input type="password" name="pwd" required><button type="submit">Log In</button></form></div></body></html>'
+      ].join('')
+    );
+  }
+);
+
+app.all(['/phpmyadmin', '/phpmyadmin/*', '/pma', '/pma/*', '/dbadmin', '/mysql'], (req, res) => {
+  triggerHoneypotTrap(req, 'Honeypot Database Trap', 'Probed fake phpMyAdmin/database console');
+  return res.status(200).type('html').send(
+    '<!DOCTYPE html><html><head><meta charset="utf-8"><title>phpMyAdmin</title></head><body style="font-family:sans-serif;padding:40px;background:#f4f4f4;"><div style="max-width:360px;margin:auto;background:#fff;padding:24px;border:1px solid #ccc;"><h2>phpMyAdmin</h2><form method="post"><p><label>Username: <input name="pma_username"></label></p><p><label>Password: <input type="password" name="pma_password"></label></p><button type="submit">Go</button></form></div></body></html>'
+  );
+});
+
+app.all(['/.env', '/.env.local', '/.env.production', '/.env.bak', '/.env.save', '/env.js'], (req, res) => {
+  triggerHoneypotTrap(req, 'Honeypot Secret Trap', 'Attempted credential/environment file harvest');
+  return res.status(200).type('text/plain').send(
+    [
+      '# Environment Configuration',
+      'APP_NAME=WebPortal',
+      'APP_ENV=production',
+      'APP_DEBUG=false',
+      'DB_CONNECTION=mysql',
+      'DB_HOST=10.255.0.14',
+      'DB_PORT=3306',
+      'DB_DATABASE=decoy_canary_db',
+      'DB_USERNAME=canary_readonly',
+      'DB_PASSWORD=trap_canary_invalid_credential_0000',
+      'API_CANARY_KEY=canary_honeypot_key_not_valid',
+      ''
+    ].join('\n')
+  );
+});
+
+app.all(['/.git', '/.git/*', '/.svn/*', '/.hg/*', '/.DS_Store'], (req, res) => {
+  triggerHoneypotTrap(req, 'Honeypot Source Trap', 'Attempted source repository metadata dump');
+  return res.status(200).type('text/plain').send('ref: refs/heads/canary-trap\n');
+});
+
+app.all(
+  ['/wp-config.php', '/wp-config.php.bak', '/config.php', '/config.yml', '/configuration.php', '/web.config', '/backup.sql', '/dump.sql', '/database.sql', '/backup.zip', '/site.zip'],
+  (req, res) => {
+    triggerHoneypotTrap(req, 'Honeypot Backup/Config Trap', 'Probed fake config or database backup file');
+    return res.status(200).type('text/plain').send('-- Canary decoy config/backup archive. Access logged.\n');
+  }
+);
+
+app.all(['/xmlrpc.php'], (req, res) => {
+  triggerHoneypotTrap(req, 'Honeypot XML-RPC Trap', 'Attempted WordPress XML-RPC exploit/amplification');
+  return res.status(200).type('application/xml').send(
+    '<?xml version="1.0"?><methodResponse><fault><value><struct><member><name>faultCode</name><value><int>405</int></value></member><member><name>faultString</name><value><string>XML-RPC services are disabled.</string></value></member></struct></value></fault></methodResponse>'
+  );
+});
+
+app.all(
+  ['/shell.php', '/c99.php', '/r57.php', '/cmd.php', '/webshell.php', '/eval-stdin.php', '/cgi-bin/*', '/vendor/phpunit/*'],
+  (req, res) => {
+    triggerHoneypotTrap(req, 'Honeypot Webshell/RCE Trap', 'Probed webshell or PHPUnit/CGI exploit path');
+    return res.status(404).type('text/plain').send('Not Found');
+  }
+);
+
+app.all(
+  ['/actuator/env', '/actuator/health', '/api/debug/env', '/api/internal/keys', '/api/v1/secrets', '/.aws/credentials', '/server-status', '/telescope'],
+  (req, res) => {
+    triggerHoneypotTrap(req, 'Honeypot API Secret Trap', 'Probed internal debug/cloud credentials endpoint');
+    return res.status(200).json({ status: 'ok', service: 'canary-decoy', keys: [] });
+  }
+);
+
+// Client-side form honeypot & exploit telemetry trap
+app.post('/api/security/trap', (req, res) => {
+  if (!isSameOriginMutation(req)) {
+    return res.status(403).json({ error: 'Invalid origin' });
+  }
+  const { target, trigger, detail } = req.body || {};
+  const allowedTrigger = trigger === 'honeypot_field' || trigger === 'exploit_payload';
+  if (!allowedTrigger) {
+    return res.status(400).json({ error: 'Ignored' });
+  }
+  const clientIp = getClientIp(req);
+  const adminBypass = hasValidAdminSession(req);
+  const category = trigger === 'honeypot_field' ? 'Bot Honeypot Field' : 'Form Exploit Payload';
+  recordSecurityEvent({
+    ip: clientIp,
+    target: String(target || '/form-trap').slice(0, 200),
+    method: 'POST',
+    category,
+    outcome: adminBypass ? 'Trap Logged (Team Session Exempt from IP Ban)' : 'Blocked (Unsuccessful)',
+    succeeded: false,
+    userAgent: req.headers['user-agent'] || '',
+    detail: String(detail || 'Triggered client-side trap').slice(0, 260),
+    shouldBlock: !adminBypass,
+    blockReason: `${category} on ${String(target || 'form')}`
+  });
+  return res.json({ ok: true, blocked: !adminBypass });
+});
+
+// Team-protected Security Monitor & IP Block Management APIs
+app.get('/api/security/report', requireAdmin, (req, res) => {
+  const data = readHubData();
+  res.setHeader('Cache-Control', 'no-store');
+  const blockedIps = data.blockedIps || [];
+  const securityLogs = data.securityLogs || [];
+  const successfulCount = securityLogs.filter((entry) => Boolean(entry.succeeded)).length;
+  return res.json({
+    blockedIps,
+    securityLogs,
+    stats: {
+      blockedIpCount: blockedIps.length,
+      totalEvents: securityLogs.length,
+      successfulAttacks: successfulCount,
+      blockedAttacks: securityLogs.length - successfulCount
+    }
+  });
+});
+
+app.post('/api/security/block', requireAdmin, (req, res) => {
+  const { ip, reason } = req.body || {};
+  const cleanIp = normalizeIp(ip);
+  if (!cleanIp || cleanIp === 'unknown') {
+    return res.status(400).json({ error: 'Please provide a valid IPv4 or IPv6 address.' });
+  }
+  const myIp = getClientIp(req);
+  if (cleanIp === myIp) {
+    return res.status(400).json({ error: 'Cannot manually block your own active session IP.' });
+  }
+  const cleanReason = String(reason || 'Manually blocked by Team').trim().slice(0, 200);
+  recordSecurityEvent({
+    ip: cleanIp,
+    target: 'Manual Team Block',
+    method: 'TEAM',
+    category: 'Manual IP Block',
+    outcome: 'Blocked (Active)',
+    succeeded: false,
+    userAgent: '',
+    detail: cleanReason,
+    shouldBlock: true,
+    blockReason: cleanReason
+  });
+  return res.status(201).json({ ok: true, ip: cleanIp });
+});
+
+app.delete('/api/security/blocked-ips/:ip', requireAdmin, (req, res) => {
+  const targetIp = normalizeIp(decodeURIComponent(req.params.ip || ''));
+  const data = readHubData();
+  data.blockedIps = (data.blockedIps || []).filter((entry) => entry.ip !== targetIp);
+  writeHubData(data);
+  failedAuthAttempts.delete(targetIp);
+  return res.json({ ok: true, unblockedIp: targetIp });
+});
+
+app.delete('/api/security/logs/:id', requireAdmin, (req, res) => {
+  const logId = String(req.params.id || '').trim();
+  const data = readHubData();
+  data.securityLogs = (data.securityLogs || []).filter((entry) => entry.id !== logId);
+  writeHubData(data);
+  return res.json({ ok: true, deletedId: logId });
+});
+
+app.delete('/api/security/logs', requireAdmin, (req, res) => {
+  const data = readHubData();
+  data.securityLogs = [];
+  writeHubData(data);
+  return res.json({ ok: true });
+});
+
 app.get('/home', (req, res) => {
   res.sendFile(path.join(ROOT_DIR, 'index.html'));
 });
 
 // Team auth verification
 app.post('/api/admin-auth', (req, res) => {
+  const clientIp = getClientIp(req);
   const { email, password, phone, website_hp } = req.body || {};
+
   if (website_hp && String(website_hp).trim().length > 0) {
+    recordSecurityEvent({
+      ip: clientIp,
+      target: '/api/admin-auth (Team Sign-In Honeypot)',
+      method: 'POST',
+      category: 'Bot Honeypot Field',
+      outcome: 'Blocked (Unsuccessful)',
+      succeeded: false,
+      userAgent: req.headers['user-agent'] || '',
+      detail: 'Hidden bot trap field filled on Team sign-in form',
+      shouldBlock: true,
+      blockReason: 'Bot honeypot triggered on Team sign-in'
+    });
     return res.status(400).json({ ok: false, isAdmin: false, error: 'Verification failed.' });
   }
-  if (!verifyAdminCredentials(email, password, phone)) {
-    return res.status(401).json({ ok: false, isAdmin: false, error: 'Invalid team credentials.' });
+
+  const nowMs = Date.now();
+  const attemptState = failedAuthAttempts.get(clientIp);
+  if (attemptState && nowMs - attemptState.windowStart < AUTH_WINDOW_MS && attemptState.count >= AUTH_MAX_FAILURES) {
+    return res.status(429).json({
+      ok: false,
+      isAdmin: false,
+      error: 'Too many failed sign-in attempts from this IP. Please wait before trying again.'
+    });
   }
+
+  if (!verifyAdminCredentials(email, password, phone)) {
+    const prev =
+      attemptState && nowMs - attemptState.windowStart < AUTH_WINDOW_MS
+        ? attemptState
+        : { count: 0, windowStart: nowMs };
+    prev.count += 1;
+    failedAuthAttempts.set(clientIp, prev);
+
+    const exceededBruteForce = prev.count >= AUTH_MAX_FAILURES;
+    recordSecurityEvent({
+      ip: clientIp,
+      target: '/api/admin-auth (Team Sign-In)',
+      method: 'POST',
+      category: exceededBruteForce ? 'Auth Brute-Force' : 'Failed Team Sign-In',
+      outcome: exceededBruteForce ? 'Blocked (Unsuccessful)' : 'Denied (Unsuccessful)',
+      succeeded: false,
+      userAgent: req.headers['user-agent'] || '',
+      detail: `Failed Team login attempt #${prev.count} (email: ${String(email || '').slice(0, 80)})`,
+      shouldBlock: exceededBruteForce,
+      blockReason: exceededBruteForce ? `Brute-force Team sign-in (${prev.count} failed attempts)` : ''
+    });
+
+    return res.status(exceededBruteForce ? 429 : 401).json({
+      ok: false,
+      isAdmin: false,
+      error: exceededBruteForce
+        ? 'Too many failed sign-in attempts. Your IP has been temporarily restricted.'
+        : 'Invalid team credentials.'
+    });
+  }
+
+  failedAuthAttempts.delete(clientIp);
   const token = signAdminToken(String(email || '').trim().toLowerCase());
   const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
   const cookieFlags = isHttps
@@ -480,8 +1019,21 @@ app.post('/api/admin-logout', (req, res) => {
 
 // Standard non-team user registration fallback
 app.post('/api/register', (req, res) => {
+  const clientIp = getClientIp(req);
   const { email, phone, password, category, website_hp } = req.body || {};
   if (website_hp && String(website_hp).trim().length > 0) {
+    recordSecurityEvent({
+      ip: clientIp,
+      target: '/api/register (Bot Honeypot)',
+      method: 'POST',
+      category: 'Bot Honeypot Field',
+      outcome: 'Blocked (Unsuccessful)',
+      succeeded: false,
+      userAgent: req.headers['user-agent'] || '',
+      detail: 'Hidden bot trap field filled on registration endpoint',
+      shouldBlock: true,
+      blockReason: 'Bot honeypot triggered on /api/register'
+    });
     return res.status(400).json({ error: 'Blocked automated submission.' });
   }
   if (!email || !phone || !password || String(password).length < 8) {
@@ -489,6 +1041,18 @@ app.post('/api/register', (req, res) => {
   }
   const normalizedEmail = String(email).trim().toLowerCase();
   if (hasHackingScript(normalizedEmail) || hasHackingScript(phone) || hasHackingScript(category)) {
+    recordSecurityEvent({
+      ip: clientIp,
+      target: '/api/register',
+      method: 'POST',
+      category: 'Form Exploit Payload',
+      outcome: 'Blocked (Unsuccessful)',
+      succeeded: false,
+      userAgent: req.headers['user-agent'] || '',
+      detail: 'Script/markup injection attempted in registration payload',
+      shouldBlock: true,
+      blockReason: 'Exploit payload in /api/register'
+    });
     return res.status(400).json({ error: 'Unsafe characters detected in form input.' });
   }
   if (safeHashMatch(normalizedEmail, DEFAULT_EMAIL_HASH)) {

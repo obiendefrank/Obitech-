@@ -307,6 +307,76 @@
     }
   }
 
+  function isEditableTarget(el) {
+    if (!el || !el.tagName) return false;
+    const tag = el.tagName.toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'OPTION') {
+      return true;
+    }
+    return Boolean(el.isContentEditable || (el.closest && el.closest('[contenteditable="true"]')));
+  }
+
+  function enableContentAndInspectProtection() {
+    document.addEventListener('contextmenu', function (e) {
+      if (isEditableTarget(e.target)) return;
+      e.preventDefault();
+    });
+
+    document.addEventListener('selectstart', function (e) {
+      if (isEditableTarget(e.target)) return;
+      e.preventDefault();
+    });
+
+    document.addEventListener('copy', function (e) {
+      if (isEditableTarget(e.target)) return;
+      e.preventDefault();
+    });
+
+    document.addEventListener('cut', function (e) {
+      if (isEditableTarget(e.target)) return;
+      e.preventDefault();
+    });
+
+    document.addEventListener('dragstart', function (e) {
+      if (isEditableTarget(e.target)) return;
+      e.preventDefault();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      const key = String(e.key || '').toLowerCase();
+      const code = e.keyCode || e.which || 0;
+      const mod = e.ctrlKey || e.metaKey;
+
+      if (key === 'f12' || code === 123) {
+        e.preventDefault();
+        return false;
+      }
+
+      if (mod && e.shiftKey && (key === 'i' || key === 'j' || key === 'c' || key === 'k')) {
+        e.preventDefault();
+        return false;
+      }
+
+      if (mod && (key === 'u' || key === 's')) {
+        e.preventDefault();
+        return false;
+      }
+
+      if (e.metaKey && e.altKey && (key === 'i' || key === 'j' || key === 'c' || key === 'u')) {
+        e.preventDefault();
+        return false;
+      }
+
+      if (mod && !isEditableTarget(e.target) && (key === 'c' || key === 'a' || key === 'x')) {
+        e.preventDefault();
+        return false;
+      }
+      return true;
+    });
+  }
+
+  enableContentAndInspectProtection();
+
   document.addEventListener('DOMContentLoaded', function () {
     if (!document.querySelector('.sub-header')) {
       document.body.classList.add('obi-no-subheader');

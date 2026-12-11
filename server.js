@@ -54,14 +54,54 @@ function hasHackingScript(value) {
 app.disable('x-powered-by');
 app.set('trust proxy', true);
 
-// Baseline protective headers compatible with iframe previews, Firebase Auth popups, and chat widgets
+const CSP_HEADER = [
+  "default-src 'self' https: data: blob:",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:",
+  "style-src 'self' 'unsafe-inline' https:",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data: https:",
+  "media-src 'self' data: blob: https:",
+  "connect-src 'self' https: wss: ws: data: blob:",
+  "frame-src 'self' https: data: blob:",
+  "worker-src 'self' blob: https:",
+  "object-src 'self' data: blob: https:",
+  "base-uri 'self'",
+  "form-action 'self' https:",
+  "frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.usercontent.goog http://localhost:* http://127.0.0.1:*"
+].join('; ');
+
+const PERMISSIONS_POLICY_HEADER = [
+  'camera=()',
+  'microphone=()',
+  'geolocation=()',
+  'payment=()',
+  'usb=()',
+  'autoplay=(self "https://embed.tawk.to" "https://*.tawk.to")',
+  'fullscreen=(self "https://www.youtube.com" "https://www.openstreetmap.org" "https://embed.tawk.to")'
+].join(', ');
+
+// Security headers configured to protect the platform without restricting chat widgets, videos, auth popups, or preview iframes
 app.use((req, res, next) => {
+  res.setHeader('Content-Security-Policy', CSP_HEADER);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-DNS-Prefetch-Control', 'off');
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader('Permissions-Policy', PERMISSIONS_POLICY_HEADER);
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('Cross-Origin-Embedder-Policy', 'unsafe-none');
+
+  const fetchDest = String(req.headers['sec-fetch-dest'] || '').toLowerCase();
+  const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  const referer = String(req.headers.referer || '').toLowerCase();
+  const isPreviewIframe =
+    fetchDest === 'iframe' &&
+    (fetchSite === 'cross-site' ||
+      /google\.com|googleusercontent\.com|usercontent\.goog|localhost|127\.0\.0\.1/.test(referer));
+  if (!isPreviewIframe) {
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  }
   next();
 });
 
@@ -701,11 +741,23 @@ app.get('/sitemap.xml', (req, res) => {
 });
 
 app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send(
+  const robotsPath = path.join(ROOT_DIR, 'robots.txt');
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  if (fs.existsSync(robotsPath)) {
+    return res.sendFile(robotsPath);
+  }
+  return res.send(
     [
       'User-agent: *',
       'Allow: /',
+      'Allow: /assets/',
+      'Allow: /vendor/',
+      'Allow: /api/hub-data',
       'Disallow: /admin.html',
+      'Disallow: /api/admin-auth',
+      'Disallow: /api/admin-session',
+      'Disallow: /api/admin-logout',
+      'Disallow: /api/security/',
       'Disallow: /wp-admin/',
       'Disallow: /wp-login.php',
       'Disallow: /.env',
@@ -714,10 +766,29 @@ app.get('/robots.txt', (req, res) => {
       'Disallow: /backup.sql',
       'Disallow: /api/debug/env',
       'Disallow: /api/internal/keys',
+      '',
       `Sitemap: ${SITE_URL}/sitemap.xml`,
       ''
     ].join('\n')
   );
+});
+
+app.get(['/.well-known/security.txt', '/security.txt'], (req, res) => {
+  const secTxtPath = path.join(ROOT_DIR, '.well-known', 'security.txt');
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  if (fs.existsSync(secTxtPath)) {
+    return res.sendFile(secTxtPath);
+  }
+  return res.status(404).send('Not found');
+});
+
+app.get('/.well-known/pgp-key.txt', (req, res) => {
+  const pgpPath = path.join(ROOT_DIR, '.well-known', 'pgp-key.txt');
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  if (fs.existsSync(pgpPath)) {
+    return res.sendFile(pgpPath);
+  }
+  return res.status(404).send('Not found');
 });
 
 // Deceptive Server-Side Honeypot Traps (serve realistic decoys with zero real secrets and block attacker IPs)

@@ -3475,3 +3475,112 @@ option,
 img {
   -webkit-user-drag: none;
 }
+
+.security-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #f8fafc;
+  padding: 12px;
+}
+
+.security-log-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+  font-size: 13px;
+}
+
+.security-log-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #475569;
+  border-bottom: 2px solid #cbd5e1;
+}
+
+.security-log-table td {
+  padding: 12px;
+  vertical-align: top;
+  color: #1f272b;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.security-log-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.security-ip-mono {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  font-size: 12px;
+  background: #e2e8f0;
+  color: #0f172a;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.security-method-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #1e293b;
+  color: #f8fafc;
+  margin-right: 6px;
+}
+
+.security-target-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.security-time-line {
+  font-size: 12px;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.security-detail-text {
+  font-size: 12px;
+  color: #475569;
+  word-break: break-word;
+}
+
+html.obi-dark .security-table-wrap {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+html.obi-dark .security-log-table th {
+  color: #94a3b8;
+  border-bottom-color: #334155;
+}
+
+html.obi-dark .security-log-table td {
+  color: #e2e8f0;
+  border-bottom-color: #1e293b;
+}
+
+html.obi-dark .security-ip-mono {
+  background: #1e293b;
+  color: #fbbf24;
+}
+
+html.obi-dark .security-method-pill {
+  background: #a12c2f;
+  color: #ffffff;
+}
+
+html.obi-dark .security-time-line,
+html.obi-dark .security-detail-text {
+  color: #cbd5e1;
+}

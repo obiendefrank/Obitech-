@@ -93,6 +93,12 @@ function run() {
     fs.copyFileSync(logoPath, faviconPath);
   }
 
+  // Copy .well-known (RFC 9116 security.txt & PGP public key) into public/
+  const wellKnownSrc = path.join(ROOT_DIR, '.well-known');
+  if (fs.existsSync(wellKnownSrc)) {
+    copyRecursive(wellKnownSrc, path.join(PUBLIC_DIR, '.well-known'));
+  }
+
   // Generate dynamic sitemap.xml in both root and public/
   const sitemapXml = buildSitemap(htmlFiles);
   fs.writeFileSync(path.join(ROOT_DIR, 'sitemap.xml'), sitemapXml, 'utf8');

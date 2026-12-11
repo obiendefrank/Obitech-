@@ -1,0 +1,20 @@
+User-agent: *
+Allow: /
+Allow: /assets/
+Allow: /vendor/
+Allow: /api/hub-data
+Disallow: /admin.html
+Disallow: /api/admin-auth
+Disallow: /api/admin-session
+Disallow: /api/admin-logout
+Disallow: /api/security/
+Disallow: /wp-admin/
+Disallow: /wp-login.php
+Disallow: /.env
+Disallow: /.git/
+Disallow: /phpmyadmin/
+Disallow: /backup.sql
+Disallow: /api/debug/env
+Disallow: /api/internal/keys
+
+Sitemap: https://obitech-hub.vercel.app/sitemap.xml

@@ -23,7 +23,7 @@
 
     <!-- Additional CSS Files -->
     <link rel="stylesheet" href="assets/css/fontawesome.css">
-    <link rel="stylesheet" href="assets/css/obi-edu-meeting.css?v=20261216">
+    <link rel="stylesheet" href="assets/css/obi-edu-meeting.css?v=20261217">
     <link rel="stylesheet" href="assets/css/owl.css">
     <link rel="stylesheet" href="assets/css/lightbox.css">
     <script>(function(){try{var t=localStorage.getItem('obitech_theme');document.documentElement.classList.add(t==='dark'?'obi-dark':'obi-light');}catch(e){}})();</script>
@@ -440,11 +440,27 @@
             <div id="admin-security-status" style="font-size: 13px;"></div>
           </form>
 
-          <h4 class="security-subhead">Currently Blocked IP Addresses</h4>
-          <div id="admin-blocked-ips-list" class="row g-3 mb-4"></div>
+          <div class="row g-2 mb-4 admin-panel-form" style="margin-bottom: 18px;">
+            <div class="col-md-8">
+              <label for="admin-security-filter-input" class="form-label" style="font-size: 13px; font-weight: 600;">Filter Blocked IPs &amp; Threat Logs</label>
+              <input type="text" id="admin-security-filter-input" placeholder="Search by IP address, targeted path, or threat type..." maxlength="120" style="margin-bottom: 0;">
+            </div>
+            <div class="col-md-4">
+              <label for="admin-security-outcome-filter" class="form-label" style="font-size: 13px; font-weight: 600;">Outcome Filter</label>
+              <select id="admin-security-outcome-filter" style="margin-bottom: 0;">
+                <option value="all">All Outcomes</option>
+                <option value="blocked">Blocked / Unsuccessful</option>
+                <option value="denied">Denied Attempts</option>
+                <option value="succeeded">Succeeded Attempts</option>
+              </select>
+            </div>
+          </div>
 
-          <h4 class="security-subhead">Honeypot &amp; Threat Target Log</h4>
-          <div id="admin-security-logs-list" class="row g-3"></div>
+          <h4 class="security-subhead">Currently Blocked IP Addresses</h4>
+          <div id="admin-blocked-ips-list" class="security-table-wrap mb-4"></div>
+
+          <h4 class="security-subhead">Detailed Threat &amp; Honeypot Target Log</h4>
+          <div id="admin-security-logs-list" class="security-table-wrap"></div>
         </div>
 
       </div>
@@ -472,7 +488,7 @@
   <script src="assets/js/custom.js"></script>
   <script src="assets/js/form-guard.js?v=20261215" defer></script>
   <script src="assets/js/site-controls.js?v=20261216" defer></script>
-  <script src="assets/js/admin-dashboard.js?v=20261215" defer></script>
+  <script src="assets/js/admin-dashboard.js?v=20261217" defer></script>
 </body>
 
 </html>

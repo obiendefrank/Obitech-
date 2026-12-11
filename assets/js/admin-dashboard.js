@@ -59,6 +59,10 @@
     const secStatus = document.getElementById('admin-security-status');
     const blockedIpsList = document.getElementById('admin-blocked-ips-list');
     const securityLogsList = document.getElementById('admin-security-logs-list');
+    const secFilterInput = document.getElementById('admin-security-filter-input');
+    const secOutcomeFilter = document.getElementById('admin-security-outcome-filter');
+    let latestBlockedIps = [];
+    let latestSecurityLogs = [];
 
     function setGateState(authenticated) {
       if (loginGate) loginGate.style.display = authenticated ? 'none' : 'block';
@@ -159,12 +163,50 @@
     }
 
     function formatTimestamp(iso) {
-      if (!iso) return '';
+      if (!iso) return '—';
       try {
-        return new Date(iso).toLocaleString();
+        const dt = new Date(iso);
+        if (Number.isNaN(dt.getTime())) return String(iso);
+        return dt.toLocaleString(undefined, {
+          year: 'numeric',
+          month: 'short',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
       } catch {
         return String(iso);
       }
+    }
+
+    function applySecurityFilters() {
+      const q = String(secFilterInput ? secFilterInput.value : '').trim().toLowerCase();
+      const outcomeMode = String(secOutcomeFilter ? secOutcomeFilter.value : 'all').toLowerCase();
+
+      const filteredBlocked = latestBlockedIps.filter((entry) => {
+        if (!q) return true;
+        const hay = [entry.ip, entry.target, entry.reason, entry.method].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      const filteredLogs = latestSecurityLogs.filter((log) => {
+        if (outcomeMode === 'succeeded' && !log.succeeded) return false;
+        if (outcomeMode === 'blocked' && (log.succeeded || !String(log.outcome || '').toLowerCase().includes('block'))) {
+          return false;
+        }
+        if (outcomeMode === 'denied' && (log.succeeded || !String(log.outcome || '').toLowerCase().includes('denied'))) {
+          return false;
+        }
+        if (!q) return true;
+        const hay = [log.ip, log.target, log.category, log.method, log.outcome, log.detail, log.userAgent]
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(q);
+      });
+
+      renderBlockedIps(filteredBlocked);
+      renderSecurityLogs(filteredLogs);
     }
 
     async function loadSecurityReport() {
@@ -176,12 +218,12 @@
         });
         if (!resp.ok) return;
         const d = await resp.json();
-        const blockedIps = Array.isArray(d.blockedIps) ? d.blockedIps : [];
-        const logs = Array.isArray(d.securityLogs) ? d.securityLogs : [];
+        latestBlockedIps = Array.isArray(d.blockedIps) ? d.blockedIps : [];
+        latestSecurityLogs = Array.isArray(d.securityLogs) ? d.securityLogs : [];
         const stats = d.stats || {};
 
-        const blockedCount = typeof stats.blockedIpCount === 'number' ? stats.blockedIpCount : blockedIps.length;
-        const eventCount = typeof stats.totalEvents === 'number' ? stats.totalEvents : logs.length;
+        const blockedCount = typeof stats.blockedIpCount === 'number' ? stats.blockedIpCount : latestBlockedIps.length;
+        const eventCount = typeof stats.totalEvents === 'number' ? stats.totalEvents : latestSecurityLogs.length;
         const succeededCount = typeof stats.successfulAttacks === 'number' ? stats.successfulAttacks : 0;
 
         if (statBlockedIps) statBlockedIps.textContent = String(blockedCount);
@@ -189,8 +231,7 @@
         if (secSummaryEvents) secSummaryEvents.textContent = String(eventCount);
         if (secSummarySucceeded) secSummarySucceeded.textContent = String(succeededCount);
 
-        renderBlockedIps(blockedIps);
-        renderSecurityLogs(logs);
+        applySecurityFilters();
       } catch {
         // Ignore transient fetch issues
       }
@@ -202,48 +243,74 @@
       if (!blockedIps.length) {
         const p = document.createElement('p');
         p.style.color = '#64748b';
-        p.textContent = 'No IP addresses are currently blocked.';
+        p.style.margin = '0';
+        p.textContent = latestBlockedIps.length
+          ? 'No blocked IP addresses match your current search filter.'
+          : 'No IP addresses are currently blocked.';
         blockedIpsList.appendChild(p);
         return;
       }
 
+      const table = document.createElement('table');
+      table.className = 'security-log-table';
+
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      ['IP Address', 'Threat Target', 'Block Reason & Hits', 'Timestamps', 'Action'].forEach((heading) => {
+        const th = document.createElement('th');
+        th.textContent = heading;
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
       blockedIps.forEach((entry) => {
-        const col = document.createElement('div');
-        col.className = 'col-md-6';
-        const box = document.createElement('div');
-        box.className = 'news-card';
+        const tr = document.createElement('tr');
 
-        const headerRow = document.createElement('div');
-        headerRow.className = 'd-flex justify-content-between align-items-center mb-2 flex-wrap gap-2';
+        const ipTd = document.createElement('td');
+        const ipCode = document.createElement('span');
+        ipCode.className = 'security-ip-mono';
+        ipCode.textContent = entry.ip || 'Unknown IP';
+        ipTd.appendChild(ipCode);
 
-        const ipTitle = document.createElement('h4');
-        ipTitle.style.marginBottom = '0';
-        ipTitle.textContent = entry.ip || 'Unknown IP';
+        const targetTd = document.createElement('td');
+        const methodPill = document.createElement('span');
+        methodPill.className = 'security-method-pill';
+        methodPill.textContent = entry.method || 'ANY';
+        const targetSpan = document.createElement('span');
+        targetSpan.className = 'security-target-text';
+        targetSpan.textContent = entry.target || '/';
+        targetTd.appendChild(methodPill);
+        targetTd.appendChild(targetSpan);
 
-        const badge = document.createElement('span');
-        badge.className = 'security-status-pill is-blocked';
-        badge.textContent = 'Blocked (' + String(entry.hitCount || 1) + ' hits)';
+        const reasonTd = document.createElement('td');
+        const reasonText = document.createElement('div');
+        reasonText.textContent = entry.reason || 'Honeypot trap triggered';
+        const hitsPill = document.createElement('span');
+        hitsPill.className = 'security-status-pill is-blocked';
+        hitsPill.style.marginTop = '6px';
+        hitsPill.textContent = String(entry.hitCount || 1) + ' blocked hits';
+        reasonTd.appendChild(reasonText);
+        reasonTd.appendChild(hitsPill);
 
-        headerRow.appendChild(ipTitle);
-        headerRow.appendChild(badge);
+        const timeTd = document.createElement('td');
+        const firstLine = document.createElement('div');
+        firstLine.className = 'security-time-line';
+        firstLine.title = entry.blockedAt || '';
+        firstLine.textContent = 'First: ' + formatTimestamp(entry.blockedAt);
+        const lastLine = document.createElement('div');
+        lastLine.className = 'security-time-line';
+        lastLine.title = entry.lastSeenAt || '';
+        lastLine.textContent = 'Last: ' + formatTimestamp(entry.lastSeenAt || entry.blockedAt);
+        timeTd.appendChild(firstLine);
+        timeTd.appendChild(lastLine);
 
-        const targetLine = document.createElement('p');
-        targetLine.style.marginBottom = '6px';
-        targetLine.textContent = 'Target: ' + (entry.target || '/');
-
-        const reasonLine = document.createElement('p');
-        reasonLine.textContent = 'Reason: ' + (entry.reason || 'Honeypot trap triggered');
-
-        const footer = document.createElement('div');
-        footer.className = 'news-card-footer align-items-center';
-
-        const timeSpan = document.createElement('span');
-        timeSpan.textContent = 'Blocked: ' + formatTimestamp(entry.blockedAt);
-
+        const actionTd = document.createElement('td');
         const unblockBtn = document.createElement('button');
         unblockBtn.type = 'button';
         unblockBtn.className = 'admin-btn-secondary';
-        unblockBtn.style.padding = '5px 12px';
+        unblockBtn.style.padding = '6px 14px';
         unblockBtn.style.fontSize = '12px';
         unblockBtn.textContent = 'Unblock IP';
         unblockBtn.addEventListener('click', async function () {
@@ -270,17 +337,18 @@
             unblockBtn.textContent = 'Unblock IP';
           }
         });
+        actionTd.appendChild(unblockBtn);
 
-        footer.appendChild(timeSpan);
-        footer.appendChild(unblockBtn);
-
-        box.appendChild(headerRow);
-        box.appendChild(targetLine);
-        box.appendChild(reasonLine);
-        box.appendChild(footer);
-        col.appendChild(box);
-        blockedIpsList.appendChild(col);
+        tr.appendChild(ipTd);
+        tr.appendChild(targetTd);
+        tr.appendChild(reasonTd);
+        tr.appendChild(timeTd);
+        tr.appendChild(actionTd);
+        tbody.appendChild(tr);
       });
+
+      table.appendChild(tbody);
+      blockedIpsList.appendChild(table);
     }
 
     function renderSecurityLogs(logs) {
@@ -289,25 +357,67 @@
       if (!logs.length) {
         const p = document.createElement('p');
         p.style.color = '#64748b';
-        p.textContent = 'No honeypot hits or suspicious attack activity logged yet.';
+        p.style.margin = '0';
+        p.textContent = latestSecurityLogs.length
+          ? 'No threat log entries match your current filter.'
+          : 'No honeypot hits or suspicious attack activity logged yet.';
         securityLogsList.appendChild(p);
         return;
       }
 
+      const table = document.createElement('table');
+      table.className = 'security-log-table';
+
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      ['Timestamp', 'Source IP', 'Threat Target', 'Threat Details', 'Outcome', 'Action'].forEach((heading) => {
+        const th = document.createElement('th');
+        th.textContent = heading;
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
       logs.forEach((log) => {
-        const col = document.createElement('div');
-        col.className = 'col-md-6';
-        const box = document.createElement('div');
-        box.className = 'news-card';
+        const tr = document.createElement('tr');
 
-        const topRow = document.createElement('div');
-        topRow.className = 'd-flex justify-content-between align-items-center mb-2 flex-wrap gap-2';
+        const timeTd = document.createElement('td');
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'security-time-line';
+        timeSpan.title = log.timestamp || '';
+        timeSpan.textContent = formatTimestamp(log.timestamp);
+        timeTd.appendChild(timeSpan);
 
-        const catTag = document.createElement('span');
-        catTag.className = 'news-card-tag';
-        catTag.style.marginBottom = '0';
-        catTag.textContent = (log.method || 'GET') + ' · ' + (log.category || 'Security Event');
+        const ipTd = document.createElement('td');
+        const ipSpan = document.createElement('span');
+        ipSpan.className = 'security-ip-mono';
+        ipSpan.textContent = log.ip || 'unknown';
+        ipTd.appendChild(ipSpan);
 
+        const targetTd = document.createElement('td');
+        const methodPill = document.createElement('span');
+        methodPill.className = 'security-method-pill';
+        methodPill.textContent = log.method || 'GET';
+        const targetText = document.createElement('span');
+        targetText.className = 'security-target-text';
+        targetText.textContent = log.target || '/';
+        targetTd.appendChild(methodPill);
+        targetTd.appendChild(targetText);
+
+        const detailTd = document.createElement('td');
+        const catDiv = document.createElement('div');
+        catDiv.style.fontWeight = '700';
+        catDiv.style.marginBottom = '3px';
+        catDiv.textContent = log.category || 'Security Event';
+        const descDiv = document.createElement('div');
+        descDiv.className = 'security-detail-text';
+        const uaSnippet = log.userAgent ? ' · Agent: ' + log.userAgent : '';
+        descDiv.textContent = (log.detail || 'Intercepted by security protection') + uaSnippet;
+        detailTd.appendChild(catDiv);
+        detailTd.appendChild(descDiv);
+
+        const outcomeTd = document.createElement('td');
         const outcomeBadge = document.createElement('span');
         outcomeBadge.className = log.succeeded
           ? 'security-status-pill is-succeeded'
@@ -315,28 +425,9 @@
         outcomeBadge.textContent = log.succeeded
           ? 'Succeeded'
           : log.outcome || 'Unsuccessful (Blocked)';
+        outcomeTd.appendChild(outcomeBadge);
 
-        topRow.appendChild(catTag);
-        topRow.appendChild(outcomeBadge);
-
-        const h4 = document.createElement('h4');
-        h4.textContent = 'IP: ' + (log.ip || 'unknown');
-
-        const targetP = document.createElement('p');
-        targetP.style.fontWeight = '600';
-        targetP.style.marginBottom = '6px';
-        targetP.textContent = 'Targeted: ' + (log.target || '/');
-
-        const detailP = document.createElement('p');
-        const uaSnippet = log.userAgent ? ' · Agent: ' + log.userAgent : '';
-        detailP.textContent = (log.detail || 'Intercepted by security protection') + uaSnippet;
-
-        const footer = document.createElement('div');
-        footer.className = 'news-card-footer align-items-center';
-
-        const timeSpan = document.createElement('span');
-        timeSpan.textContent = formatTimestamp(log.timestamp);
-
+        const actionTd = document.createElement('td');
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'admin-btn-danger';
@@ -361,18 +452,19 @@
             delBtn.textContent = 'Delete Permanently';
           }
         });
+        actionTd.appendChild(delBtn);
 
-        footer.appendChild(timeSpan);
-        footer.appendChild(delBtn);
-
-        box.appendChild(topRow);
-        box.appendChild(h4);
-        box.appendChild(targetP);
-        box.appendChild(detailP);
-        box.appendChild(footer);
-        col.appendChild(box);
-        securityLogsList.appendChild(col);
+        tr.appendChild(timeTd);
+        tr.appendChild(ipTd);
+        tr.appendChild(targetTd);
+        tr.appendChild(detailTd);
+        tr.appendChild(outcomeTd);
+        tr.appendChild(actionTd);
+        tbody.appendChild(tr);
       });
+
+      table.appendChild(tbody);
+      securityLogsList.appendChild(table);
     }
 
     function renderServiceList(services) {
@@ -1258,6 +1350,14 @@
         }
         await loadSecurityReport();
       });
+    }
+
+    if (secFilterInput) {
+      secFilterInput.addEventListener('input', applySecurityFilters);
+    }
+
+    if (secOutcomeFilter) {
+      secOutcomeFilter.addEventListener('change', applySecurityFilters);
     }
 
     await checkSession();

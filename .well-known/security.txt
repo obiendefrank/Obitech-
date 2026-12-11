@@ -1,0 +1,22 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Contact: mailto:obitech@obitech.name.ng
+Contact: https://obitech-hub.vercel.app/homepage.html#contact
+Expires: 2027-12-31T23:59:59.000Z
+Encryption: https://obitech-hub.vercel.app/.well-known/pgp-key.txt
+Acknowledgments: https://obitech-hub.vercel.app/homepage.html
+Preferred-Languages: en
+Canonical: https://obitech-hub.vercel.app/.well-known/security.txt
+Policy: https://obitech-hub.vercel.app/privacy-policy.html
+-----BEGIN PGP SIGNATURE-----
+
+iQEzBAEBCAAdFiEETUScmNLKnB6OCZVTPj9NYFmOu+QFAmsb6AcACgkQPj9NYFmO
+u+R4ugf+Jr0tdcmelp4QoGStaSRmijJQoQLbsjMEWgGscvSM+YxPxEjMxBkOMqCw
+t/duuINelIIhSjQhJlsWRbP7finzxSMoS4uvZaD1NdkacoBp+v7qSMMqps+X2TUS
+MwWz2sajhA4HaSsm1ldbSGIi7/SHc2B9oNRm/+L34UooFGc3CMyQEGzXLCzSEjnH
+TS7oYjn9jQ1Mpa7URAx7l34n3aOh8cxzCkF9Y8yeKvNGkWTU2hJs1MNMQ0/K/gA+
+1Oav33nw1KPAU+TXX7JzJKUIE5zYU8/364jPV8cJH0Pja+5qAldDzy8D6abv3Dpv
+W9c4Fuy7E4R/C6Zv5R4EROCS0Gq4RQ==
+=DxD9
+-----END PGP SIGNATURE-----

@@ -10,6 +10,22 @@
       "destination": "/index.html"
     },
     {
+      "source": "/team-workspace",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/team-workspace/",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/team-workspace.html",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/team",
+      "destination": "/admin.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     }

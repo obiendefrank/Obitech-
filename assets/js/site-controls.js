@@ -294,7 +294,7 @@
           }
 
           showTeamAlert('Team credentials verified! Redirecting to Team Workspace...', false);
-          window.location.href = data.redirect || 'admin.html';
+          window.location.href = data.redirect || '/team-workspace';
         } catch {
           showTeamAlert('Unable to connect to authentication server.', true);
         } finally {

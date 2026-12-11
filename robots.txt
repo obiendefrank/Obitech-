@@ -4,6 +4,8 @@ Allow: /assets/
 Allow: /vendor/
 Allow: /api/hub-data
 Disallow: /admin.html
+Disallow: /team-workspace
+Disallow: /team
 Disallow: /api/admin-auth
 Disallow: /api/admin-session
 Disallow: /api/admin-logout

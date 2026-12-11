@@ -84,6 +84,6 @@ module.exports = (req, res) => {
     ok: true,
     isAdmin: true,
     token,
-    redirect: 'admin.html'
+    redirect: '/team-workspace'
   });
 };

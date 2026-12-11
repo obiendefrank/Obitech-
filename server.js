@@ -555,7 +555,17 @@ function recordSecurityEvent({
 }
 
 function isTeamBypassPath(reqPath) {
-  if (reqPath === '/admin.html' || reqPath === '/admin') return true;
+  if (
+    reqPath === '/admin.html' ||
+    reqPath === '/admin' ||
+    reqPath === '/team-workspace' ||
+    reqPath === '/team-workspace/' ||
+    reqPath === '/team-workspace.html' ||
+    reqPath === '/team' ||
+    reqPath === '/team%20workspace'
+  ) {
+    return true;
+  }
   if (reqPath === '/api/admin-auth' || reqPath === '/api/admin-session' || reqPath === '/api/admin-logout') return true;
   if (reqPath.startsWith('/assets/') || reqPath.startsWith('/vendor/')) return true;
   if (
@@ -754,6 +764,8 @@ app.get('/robots.txt', (req, res) => {
       'Allow: /vendor/',
       'Allow: /api/hub-data',
       'Disallow: /admin.html',
+      'Disallow: /team-workspace',
+      'Disallow: /team',
       'Disallow: /api/admin-auth',
       'Disallow: /api/admin-session',
       'Disallow: /api/admin-logout',
@@ -996,6 +1008,10 @@ app.get('/home', (req, res) => {
   res.sendFile(path.join(ROOT_DIR, 'index.html'));
 });
 
+app.get(['/team-workspace', '/team-workspace/', '/team-workspace.html', '/team', '/team%20workspace'], (req, res) => {
+  res.sendFile(path.join(ROOT_DIR, 'admin.html'));
+});
+
 // Team auth verification
 app.post('/api/admin-auth', (req, res) => {
   const clientIp = getClientIp(req);
@@ -1065,7 +1081,7 @@ app.post('/api/admin-auth', (req, res) => {
     ? 'HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=43200'
     : 'HttpOnly; SameSite=Lax; Path=/; Max-Age=43200';
   res.setHeader('Set-Cookie', `obitech_admin_session=${token}; ${cookieFlags}`);
-  return res.json({ ok: true, isAdmin: true, token, redirect: 'admin.html' });
+  return res.json({ ok: true, isAdmin: true, token, redirect: '/team-workspace' });
 });
 
 app.get('/api/admin-session', (req, res) => {

@@ -970,9 +970,10 @@
         if (gateAlert) gateAlert.textContent = '';
         const hpEl = gateForm.querySelector('input[name="website_hp"]');
         const websiteHp = hpEl ? hpEl.value.trim() : '';
+        const gateTarget = (window.location.pathname || '/team-workspace') + '#admin-gate-form';
         if (websiteHp) {
           if (window.ObiFormGuard && typeof window.ObiFormGuard.reportTrap === 'function') {
-            window.ObiFormGuard.reportTrap('/admin.html#admin-gate-form', 'honeypot_field', 'Hidden website_hp field filled on Team sign-in page');
+            window.ObiFormGuard.reportTrap(gateTarget, 'honeypot_field', 'Hidden website_hp field filled on Team sign-in page');
           }
           if (gateAlert) {
             gateAlert.style.color = '#dc2626';
@@ -987,7 +988,7 @@
         if (
           window.ObiFormGuard &&
           (typeof window.ObiFormGuard.detectAndReportPayload === 'function'
-            ? window.ObiFormGuard.detectAndReportPayload('/admin.html#admin-gate-form', [email, phone, password])
+            ? window.ObiFormGuard.detectAndReportPayload(gateTarget, [email, phone, password])
             : window.ObiFormGuard.hasHackingPayload(email) ||
               window.ObiFormGuard.hasHackingPayload(phone) ||
               window.ObiFormGuard.hasHackingPayload(password))

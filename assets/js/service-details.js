@@ -152,6 +152,78 @@
         'HTTPS/TLS, security headers, WAF, and uptime monitoring setup',
         'Ongoing maintenance and security update protection'
       ]
+    },
+    'cpent-red-team': {
+      category: 'Ad Penetration Testing & Red Team Assessment',
+      title: 'CPENT & Red Team Assessment',
+      costLabel: 'Service Fee',
+      costValue: '$1500',
+      deliveryBadge: 'Full-Scope Red Team',
+      image: 'assets/images/ethical_hacking_pentest_1796675145574.jpg',
+      imageAlt: 'CPENT and Red Team Assessment',
+      summary: 'As a team we simulate real, full-scale cyber attacks on a whole organization networks, apps, staff and systems to test all defenses.',
+      description: 'Our certified penetration testing and red team specialists execute full-scope adversary emulation covering external perimeters, internal active directory, web APIs, and social engineering resilience—delivering executive risk metrics and concrete engineering remediation.',
+      highlights: [
+        'Full-scope network, web application, API, and internal red-team simulation',
+        'Privilege escalation, lateral movement, and detection readiness validation',
+        'Actionable proof-of-concept remediation walkthrough with your engineers',
+        'Follow-up verification testing upon patch completion'
+      ],
+      isHomepageFeatured: true
+    },
+    'expert-witness': {
+      category: 'Digital Forensics Investigation & Expert Witness',
+      title: 'Investigation & Expert Witness',
+      costLabel: 'Service Fee',
+      costValue: '$2000',
+      deliveryBadge: 'Court-Ready Forensics',
+      image: 'assets/images/digital_forensics_lab_1796675144404.jpg',
+      imageAlt: 'Digital Forensics Investigation and Expert Witness',
+      summary: 'We do deep forensic recovery, analysis and court-ready evidence reporting for cybercrime, fraud or data theft cases.',
+      description: 'OBITECH-HUB forensic investigators conduct deep acquisition, deleted-artifact recovery, malware & fraud tracing, and chain-of-custody documentation suitable for legal proceedings, corporate disputes, and regulatory investigations.',
+      highlights: [
+        'Forensic imaging & deep artifact recovery across mobile and desktop devices',
+        'Strict chain-of-custody preservation and cryptographic integrity logs',
+        'Cybercrime, financial fraud, and insider data-theft timeline reconstruction',
+        'Court-ready expert witness report and specialist testimony support'
+      ],
+      isHomepageFeatured: true
+    },
+    'soc-architecture': {
+      category: 'SOC Setup & Security Architecture Design',
+      title: 'SOC & Architecture Design',
+      costLabel: 'Service Cost',
+      costValue: '$1000',
+      deliveryBadge: 'Enterprise Architecture',
+      image: 'assets/images/cybersecurity_audit_team_1796675144933.jpg',
+      imageAlt: 'SOC Setup and Security Architecture Design',
+      summary: 'We help organizations and companies build a complete enterprise security system from scratch.',
+      description: 'We architect and deploy Security Operations Center (SOC) telemetry, centralized SIEM alerting, zero-trust network segmentation, and defensive playbooks tailored to protect growing enterprises continuously.',
+      highlights: [
+        'End-to-end enterprise security architecture and zero-trust segmentation',
+        'SIEM log aggregation, intrusion detection rules, and alert triage workflows',
+        'Endpoint protection, identity hardening, and backup resilience planning',
+        'Operational runbooks and training for internal security staff'
+      ],
+      isHomepageFeatured: true
+    },
+    'incident-response': {
+      category: 'Incident Response & Ransomware Recovery',
+      title: 'Incident Response & Recovery',
+      costLabel: 'Service Cost',
+      costValue: '$1000',
+      deliveryBadge: '24/7 Emergency Response',
+      image: 'assets/images/it_security_hardening.svg',
+      imageAlt: 'Incident Response and Ransomware Recovery',
+      summary: 'TripleC limited (cyber crew chaos) is our emergency response team to contain a major breach, remove hackers, recover systems and prevent future attacks.',
+      description: 'When an active breach, ransomware infection, or account takeover strikes, our rapid incident response team isolates compromised hosts, eradicates attacker persistence, restores clean systems, and hardens your environment against repeat intrusion.',
+      highlights: [
+        'Rapid containment of active breaches, ransomware, and compromised servers',
+        'Threat hunting, backdoor eradication, and credential rotation guidance',
+        'Clean system recovery and root-cause forensic summary',
+        'Post-incident perimeter and endpoint security hardening'
+      ],
+      isHomepageFeatured: true
     }
   };
 
@@ -200,12 +272,18 @@
           });
         }
         if (Array.isArray(data.services)) {
-          activeServices = {};
-          data.services.forEach(function (srv) {
-            if (srv && srv.id && !deletedIds.has(srv.id)) {
-              activeServices[srv.id] = srv;
+          const merged = {};
+          Object.keys(SERVICES).forEach(function (id) {
+            if (SERVICES[id] && SERVICES[id].isHomepageFeatured && !deletedIds.has(id)) {
+              merged[id] = SERVICES[id];
             }
           });
+          data.services.forEach(function (srv) {
+            if (srv && srv.id && !deletedIds.has(srv.id)) {
+              merged[srv.id] = srv;
+            }
+          });
+          activeServices = merged;
         }
       }
     } catch {

@@ -1755,12 +1755,14 @@ section.Events-page .Event-item .down-content p {
 	margin-left: 0;
 }
 
-section.Events-page .Event-item[data-service-href] {
+.Event-item[data-service-href],
+.owl-service-item .item[data-service-href] {
 	cursor: pointer;
 	transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-section.Events-page .Event-item[data-service-href]:hover {
+.Event-item[data-service-href]:hover,
+.owl-service-item .item[data-service-href]:hover {
 	transform: translateY(-4px);
 	box-shadow: 0 16px 32px rgba(0, 0, 0, 0.22);
 }

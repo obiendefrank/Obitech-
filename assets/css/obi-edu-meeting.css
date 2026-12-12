@@ -1686,17 +1686,20 @@ section.Events-page .pagination ul li a:hover {
 }
 
 /* Event item column */
-.obitech-item-col {
+.obitech-item-col,
+section.upcoming-Events .col-lg-8 > .row > [class*="col-"] {
 	margin-bottom: 30px;
 	display: flex;
 }
 
-section.Events-page .grid {
+section.Events-page .grid,
+section.upcoming-Events .col-lg-8 > .row {
 	display: flex;
 	flex-wrap: wrap;
 }
 
-section.Events-page .Event-item {
+section.Events-page .Event-item,
+section.upcoming-Events .Event-item {
 	width: 100%;
 	height: 100%;
 	margin-bottom: 0;
@@ -1707,33 +1710,38 @@ section.Events-page .Event-item {
 	background-color: #fff;
 }
 
-section.Events-page .Event-item .thumb img {
+section.Events-page .Event-item .thumb img,
+section.upcoming-Events .Event-item .thumb img {
 	width: 100%;
 	height: 220px;
 	object-fit: cover;
 	display: block;
 }
 
-section.Events-page .Event-item .thumb .price {
+section.Events-page .Event-item .thumb .price,
+section.upcoming-Events .Event-item .thumb .price {
 	left: 16px;
 	right: 16px;
 	top: 16px;
 }
 
-section.Events-page .Event-item .thumb .price span {
+section.Events-page .Event-item .thumb .price span,
+section.upcoming-Events .Event-item .thumb .price span {
 	display: inline-block;
 	font-size: 13px;
 	line-height: 1.35;
 	max-width: 100%;
 }
 
-section.Events-page .Event-item .down-content {
+section.Events-page .Event-item .down-content,
+section.upcoming-Events .Event-item .down-content {
 	flex: 1;
 	display: flex;
 	flex-direction: column;
 }
 
-section.Events-page .Event-item .down-content .date {
+section.Events-page .Event-item .down-content .date,
+section.upcoming-Events .Event-item .down-content .date {
 	float: none;
 	display: flex;
 	align-items: baseline;
@@ -1743,7 +1751,8 @@ section.Events-page .Event-item .down-content .date {
 	text-align: left;
 }
 
-section.Events-page .Event-item .down-content .date span {
+section.Events-page .Event-item .down-content .date span,
+section.upcoming-Events .Event-item .down-content .date span {
 	display: inline;
 	font-size: 18px;
 	font-weight: 700;
@@ -1751,7 +1760,16 @@ section.Events-page .Event-item .down-content .date span {
 	color: #a12c2f;
 }
 
-section.Events-page .Event-item .down-content p {
+section.Events-page .Event-item .down-content h4,
+section.upcoming-Events .Event-item .down-content h4 {
+	font-size: 16px;
+	line-height: 1.35;
+	display: block;
+	margin-bottom: 10px;
+}
+
+section.Events-page .Event-item .down-content p,
+section.upcoming-Events .Event-item .down-content p {
 	margin-left: 0;
 }
 
@@ -3266,6 +3284,8 @@ html.obi-dark .services .item p {
 
 html.obi-dark .categories,
 html.obi-dark .accordions,
+html.obi-dark section.Events-page .Event-item,
+html.obi-dark section.upcoming-Events .Event-item,
 html.obi-dark .Event-item .down-content,
 html.obi-dark .Event-single-item .down-content,
 html.obi-dark .our-courses .item .down-content,

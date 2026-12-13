@@ -126,11 +126,24 @@
 
       try {
         const fb = fbContext ? fbContext.fb : await import('/assets/js/firebase-client.js');
-        const db = fbContext ? fbContext.db : (await fb.initFirebase()).db;
+        if (!fbContext) {
+          const { auth, db } = await fb.initFirebase();
+          if (auth.currentUser) {
+            fbContext = { fb, auth, db };
+          } else {
+            fb.onAuthStateChanged(auth, function (user) {
+              if (user && !fbContext) {
+                fbContext = { fb, auth, db };
+                loadFirestoreMessages();
+              }
+            });
+          }
+        }
+        const activeDb = fbContext ? fbContext.db : (await fb.initFirebase()).db;
         const [certSnap, newsSnap, mediaSnap] = await Promise.all([
-          fb.getDocs(fb.query(fb.collection(db, 'certificates'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
-          fb.getDocs(fb.query(fb.collection(db, 'newsItems'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
-          fb.getDocs(fb.query(fb.collection(db, 'mediaResources'), fb.orderBy('createdAt', 'desc'), fb.limit(50)))
+          fb.getDocs(fb.query(fb.collection(activeDb, 'certificates'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
+          fb.getDocs(fb.query(fb.collection(activeDb, 'newsItems'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
+          fb.getDocs(fb.query(fb.collection(activeDb, 'mediaResources'), fb.orderBy('createdAt', 'desc'), fb.limit(50)))
         ]);
         const fsCerts = [];
         const fsNews = [];
@@ -911,7 +924,13 @@
 
           const tag = document.createElement('span');
           tag.className = 'news-card-tag';
-          tag.textContent = 'Status: ' + (msg.status || 'new');
+          let sentDate = '';
+          if (msg.createdAt && typeof msg.createdAt.toDate === 'function') {
+            sentDate = ' • ' + formatTimestamp(msg.createdAt.toDate().toISOString());
+          } else if (typeof msg.createdAt === 'string') {
+            sentDate = ' • ' + formatTimestamp(msg.createdAt);
+          }
+          tag.textContent = 'Status: ' + (msg.status || 'new') + sentDate;
 
           const h4 = document.createElement('h4');
           h4.textContent = (msg.email || '') + ' (' + (msg.phone || '') + ')';

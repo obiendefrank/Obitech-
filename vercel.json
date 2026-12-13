@@ -27,27 +27,27 @@
     },
     {
       "source": "/certificates",
-      "destination": "/data.html"
+      "destination": "/certificates.html"
     },
     {
       "source": "/certificates/",
-      "destination": "/data.html"
+      "destination": "/certificates.html"
     },
     {
       "source": "/certificates.html",
-      "destination": "/data.html"
+      "destination": "/certificates.html"
     },
     {
       "source": "/videos",
-      "destination": "/data.html"
+      "destination": "/videos.html"
     },
     {
       "source": "/videos/",
-      "destination": "/data.html"
+      "destination": "/videos.html"
     },
     {
       "source": "/videos.html",
-      "destination": "/data.html"
+      "destination": "/videos.html"
     },
     {
       "source": "/sitemap.xml",

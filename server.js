@@ -1012,12 +1012,45 @@ app.get(['/team-workspace', '/team-workspace/', '/team-workspace.html', '/team',
   res.sendFile(path.join(ROOT_DIR, 'admin.html'));
 });
 
+function renderDataHubVariant(variant) {
+  const dataHtmlPath = path.join(ROOT_DIR, 'data.html');
+  const raw = fs.readFileSync(dataHtmlPath, 'utf8');
+  const presets = {
+    certificates: {
+      title: 'Verified Certificates | OBITECH-HUB',
+      description: 'View and verify official student and graduate certificates issued by OBITECH-HUB.',
+      url: `${SITE_URL}/certificates`,
+      heroKicker: 'OBITECH-HUB Official Credentials',
+      heroHeading: 'Verified Student &amp; Graduate Certificates'
+    },
+    videos: {
+      title: 'Educational Videos | OBITECH-HUB',
+      description: 'Watch OBITECH-HUB educational videos, cybersecurity lab walkthroughs, and digital skills training sessions.',
+      url: `${SITE_URL}/videos`,
+      heroKicker: 'OBITECH-HUB Video Library',
+      heroHeading: 'Educational Videos &amp; Lab Walkthroughs'
+    }
+  };
+  const cfg = presets[variant];
+  if (!cfg) return raw;
+  return raw
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${cfg.description}">`)
+    .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${cfg.title}">`)
+    .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${cfg.description}">`)
+    .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${cfg.url}">`)
+    .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${cfg.title}">`)
+    .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${cfg.description}">`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${cfg.title}</title>`)
+    .replace(/<h6>OBITECH-HUB Knowledge &amp; Credentials<\/h6>/, `<h6>${cfg.heroKicker}</h6>`)
+    .replace(/<h2>Certificates, News &amp; Educational Media<\/h2>/, `<h2>${cfg.heroHeading}</h2>`);
+}
+
 app.get(['/certificates', '/certificates/', '/certificates.html'], (req, res) => {
-  res.sendFile(path.join(ROOT_DIR, 'data.html'));
+  res.type('html').send(renderDataHubVariant('certificates'));
 });
 
 app.get(['/videos', '/videos/', '/videos.html'], (req, res) => {
-  res.sendFile(path.join(ROOT_DIR, 'data.html'));
+  res.type('html').send(renderDataHubVariant('videos'));
 });
 
 // Team auth verification

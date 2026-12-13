@@ -6,7 +6,38 @@ const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const SITE_URL = 'https://obitech-hub.vercel.app';
 
 const EXCLUDED_DIRS = new Set(['node_modules', 'public', '.git', '.aistudio', 'src', 'scripts', 'api', 'uploads']);
-const PUBLIC_EXCLUDED_HTML = new Set(['admin.html']);
+const PUBLIC_EXCLUDED_HTML = new Set(['admin.html', 'certificates.html', 'videos.html']);
+
+function buildDataHubVariantHtml(dataHtml, variant) {
+  const presets = {
+    certificates: {
+      title: 'Verified Certificates | OBITECH-HUB',
+      description: 'View and verify official student and graduate certificates issued by OBITECH-HUB.',
+      url: `${SITE_URL}/certificates`,
+      heroKicker: 'OBITECH-HUB Official Credentials',
+      heroHeading: 'Verified Student &amp; Graduate Certificates'
+    },
+    videos: {
+      title: 'Educational Videos | OBITECH-HUB',
+      description: 'Watch OBITECH-HUB educational videos, cybersecurity lab walkthroughs, and digital skills training sessions.',
+      url: `${SITE_URL}/videos`,
+      heroKicker: 'OBITECH-HUB Video Library',
+      heroHeading: 'Educational Videos &amp; Lab Walkthroughs'
+    }
+  };
+  const cfg = presets[variant];
+  if (!cfg) return dataHtml;
+  return dataHtml
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${cfg.description}">`)
+    .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${cfg.title}">`)
+    .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${cfg.description}">`)
+    .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${cfg.url}">`)
+    .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${cfg.title}">`)
+    .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${cfg.description}">`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${cfg.title}</title>`)
+    .replace(/<h6>OBITECH-HUB Knowledge &amp; Credentials<\/h6>/, `<h6>${cfg.heroKicker}</h6>`)
+    .replace(/<h2>Certificates, News &amp; Educational Media<\/h2>/, `<h2>${cfg.heroHeading}</h2>`);
+}
 
 function copyRecursive(src, dest) {
   const stat = fs.statSync(src);
@@ -97,6 +128,14 @@ function run() {
   const wellKnownSrc = path.join(ROOT_DIR, '.well-known');
   if (fs.existsSync(wellKnownSrc)) {
     copyRecursive(wellKnownSrc, path.join(PUBLIC_DIR, '.well-known'));
+  }
+
+  // Generate route-specific static HTML variants for /certificates and /videos social previews
+  const dataHtmlPath = path.join(ROOT_DIR, 'data.html');
+  if (fs.existsSync(dataHtmlPath)) {
+    const rawDataHtml = fs.readFileSync(dataHtmlPath, 'utf8');
+    fs.writeFileSync(path.join(PUBLIC_DIR, 'certificates.html'), buildDataHubVariantHtml(rawDataHtml, 'certificates'), 'utf8');
+    fs.writeFileSync(path.join(PUBLIC_DIR, 'videos.html'), buildDataHubVariantHtml(rawDataHtml, 'videos'), 'utf8');
   }
 
   // Generate dynamic sitemap.xml in both root and public/

@@ -1,6 +1,7 @@
 (function () {
   const YOUTUBE_CHANNEL_URL = 'https://youtube.com/@obitechdigitalsolitions?si=zbZ1-IWcIllGtSy2';
   const THEME_STORAGE_KEY = 'obitech_theme';
+  const ADMIN_TOKEN_KEY = 'obitech_admin_token';
 
   function hasHackingScript(value) {
     if (window.ObiFormGuard && typeof window.ObiFormGuard.hasHackingPayload === 'function') {
@@ -203,6 +204,12 @@
 
     function openTeamModal() {
       clearTeamAlert();
+      const trigger = document.querySelector('.menu-trigger.active');
+      const mobileNav = document.querySelector('.header-area .nav');
+      if (trigger && window.innerWidth < 991) {
+        trigger.classList.remove('active');
+        if (mobileNav) mobileNav.style.display = 'none';
+      }
       modal.classList.add('is-open');
       modal.setAttribute('aria-hidden', 'false');
       if (emailInput) emailInput.focus();
@@ -293,8 +300,16 @@
             return;
           }
 
+          if (data.token) {
+            try {
+              sessionStorage.setItem(ADMIN_TOKEN_KEY, data.token);
+            } catch {
+              // Ignore restricted storage environments
+            }
+          }
+
           showTeamAlert('Team credentials verified! Redirecting to Team Workspace...', false);
-          window.location.href = data.redirect || '/team-workspace';
+          window.location.assign(data.redirect || '/team-workspace');
         } catch {
           showTeamAlert('Unable to connect to authentication server.', true);
         } finally {

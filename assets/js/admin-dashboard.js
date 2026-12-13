@@ -1,6 +1,29 @@
 (function () {
   const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
-  let inMemoryAdminToken = '';
+  const ADMIN_TOKEN_KEY = 'obitech_admin_token';
+
+  function readStoredAdminToken() {
+    try {
+      return sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function persistAdminToken(token) {
+    inMemoryAdminToken = token || '';
+    try {
+      if (token) {
+        sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+      } else {
+        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      }
+    } catch {
+      // Ignore restricted storage environments
+    }
+  }
+
+  let inMemoryAdminToken = readStoredAdminToken();
   let fbContext = null;
   let prewarmedFb = null;
 
@@ -74,11 +97,16 @@
       try {
         const resp = await fetch('/api/admin-session', {
           headers: buildAuthHeaders(),
-          credentials: 'same-origin'
+          credentials: 'same-origin',
+          cache: 'no-store'
         });
         if (resp.ok) {
           const d = await resp.json();
           if (d && d.authenticated) {
+            const idLabel = document.getElementById('admin-identity-label');
+            if (idLabel && d.email) {
+              idLabel.textContent = 'Signed in as ' + d.email;
+            }
             setGateState(true);
             await refreshAll();
             return true;
@@ -87,6 +115,7 @@
       } catch {
         // Not authenticated
       }
+      persistAdminToken('');
       setGateState(false);
       return false;
     }
@@ -1039,6 +1068,11 @@
           return;
         }
 
+        const gateSubmitBtn = document.getElementById('admin-gate-submit');
+        if (gateSubmitBtn) {
+          gateSubmitBtn.disabled = true;
+          gateSubmitBtn.textContent = 'Verifying...';
+        }
         try {
           const resp = await fetch('/api/admin-auth', {
             method: 'POST',
@@ -1057,7 +1091,11 @@
             }
             return;
           }
-          if (data.token) inMemoryAdminToken = data.token;
+          if (data.token) persistAdminToken(data.token);
+          const idLabel = document.getElementById('admin-identity-label');
+          if (idLabel && email) {
+            idLabel.textContent = 'Signed in as ' + email.toLowerCase();
+          }
           setGateState(true);
           await refreshAll();
         } catch {
@@ -1065,18 +1103,27 @@
             gateAlert.style.color = '#dc2626';
             gateAlert.textContent = 'Unable to verify team credentials.';
           }
+        } finally {
+          if (gateSubmitBtn) {
+            gateSubmitBtn.disabled = false;
+            gateSubmitBtn.textContent = 'Unlock Team Workspace';
+          }
         }
       });
     }
 
     if (logoutBtn) {
       logoutBtn.addEventListener('click', async function () {
-        inMemoryAdminToken = '';
-        await fetch('/api/admin-logout', {
-          method: 'POST',
-          headers: buildAuthHeaders(),
-          credentials: 'same-origin'
-        });
+        try {
+          await fetch('/api/admin-logout', {
+            method: 'POST',
+            headers: buildAuthHeaders(),
+            credentials: 'same-origin'
+          });
+        } catch {
+          // Proceed clearing local session
+        }
+        persistAdminToken('');
         setGateState(false);
       });
     }

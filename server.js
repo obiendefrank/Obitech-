@@ -44,7 +44,12 @@ const SALT = 'obitech_salt_2026_v1';
 const DEFAULT_EMAIL_HASH = '462e716074e6b844808c1c82ae1c2ad72229b4d63754bb542745499a3bea4825';
 const DEFAULT_PASS_HASH = 'eb15fa48fb970a6e89fd4ab9a65378bbf6c2a96582ec22825c79a312d3cd46e5';
 const DEFAULT_PHONE_HASH = '8e2ee99e132e682a2d3aa139470c692d4078f9ec891a8645f761ca6618b88648';
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const SESSION_SECRET =
+  process.env.SESSION_SECRET ||
+  crypto
+    .createHmac('sha256', SALT)
+    .update(`${DEFAULT_EMAIL_HASH}:${DEFAULT_PASS_HASH}:${DEFAULT_PHONE_HASH}:session`)
+    .digest('hex');
 
 function hasHackingScript(value) {
   const str = String(value || '');
@@ -113,7 +118,7 @@ function normalizePhone(raw) {
   if (digits.startsWith('+')) return digits;
   if (digits.startsWith('254')) return `+${digits}`;
   if (digits.startsWith('0') && digits.length === 10) return `+254${digits.slice(1)}`;
-  if (digits.length === 9 && digits.startsWith('7')) return `+254${digits}`;
+  if (digits.length === 9 && (digits.startsWith('7') || digits.startsWith('1'))) return `+254${digits}`;
   return digits ? `+${digits}` : '';
 }
 
@@ -188,7 +193,8 @@ function parseCookies(req) {
 
 function isSameOriginMutation(req) {
   const origin = req.headers.origin;
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const rawHost = req.headers['x-forwarded-host'] || req.headers.host || '';
+  const host = String(rawHost).split(',')[0].trim();
   if (!origin) return req.headers['x-requested-with'] === 'XMLHttpRequest';
   try {
     const originHost = new URL(origin).host;
@@ -1117,15 +1123,21 @@ app.post('/api/admin-auth', (req, res) => {
 
   failedAuthAttempts.delete(clientIp);
   const token = signAdminToken(String(email || '').trim().toLowerCase());
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const proto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const isHttps = Boolean(req.secure || proto === 'https');
   const cookieFlags = isHttps
     ? 'HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=43200'
     : 'HttpOnly; SameSite=Lax; Path=/; Max-Age=43200';
   res.setHeader('Set-Cookie', `obitech_admin_session=${token}; ${cookieFlags}`);
+  res.setHeader('Cache-Control', 'no-store');
   return res.json({ ok: true, isAdmin: true, token, redirect: '/team-workspace' });
 });
 
 app.get('/api/admin-session', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const authHeader = req.headers.authorization || '';
   const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   const cookies = parseCookies(req);
@@ -1137,11 +1149,16 @@ app.get('/api/admin-session', (req, res) => {
 });
 
 app.post('/api/admin-logout', (req, res) => {
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const proto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const isHttps = Boolean(req.secure || proto === 'https');
   const cookieFlags = isHttps
     ? 'HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=0'
     : 'HttpOnly; SameSite=Lax; Path=/; Max-Age=0';
   res.setHeader('Set-Cookie', `obitech_admin_session=; ${cookieFlags}`);
+  res.setHeader('Cache-Control', 'no-store');
   return res.json({ ok: true });
 });
 

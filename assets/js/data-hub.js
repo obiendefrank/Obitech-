@@ -231,9 +231,24 @@
       });
     }
 
+    function buildAdminHeaders(extra) {
+      const headers = Object.assign({ 'X-Requested-With': 'XMLHttpRequest' }, extra || {});
+      try {
+        const token = sessionStorage.getItem('obitech_admin_token') || '';
+        if (token) headers.Authorization = 'Bearer ' + token;
+      } catch {
+        // Ignore restricted storage
+      }
+      return headers;
+    }
+
     async function checkAdminSession() {
       try {
-        const resp = await fetch('/api/admin-session', { credentials: 'same-origin' });
+        const resp = await fetch('/api/admin-session', {
+          headers: buildAdminHeaders(),
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
         if (resp.ok) {
           const data = await resp.json();
           isAdmin = Boolean(data && data.authenticated);
@@ -392,7 +407,7 @@
           delBtn.addEventListener('click', async function () {
             await fetch('/api/certificates/' + encodeURIComponent(cert.id), {
               method: 'DELETE',
-              headers: { 'X-Requested-With': 'XMLHttpRequest' },
+              headers: buildAdminHeaders(),
               credentials: 'same-origin'
             });
             await loadAllData();
@@ -575,7 +590,7 @@
           delBtn.addEventListener('click', async function () {
             await fetch('/api/media/' + encodeURIComponent(item.id), {
               method: 'DELETE',
-              headers: { 'X-Requested-With': 'XMLHttpRequest' },
+              headers: buildAdminHeaders(),
               credentials: 'same-origin'
             });
             await loadAllData();
@@ -676,9 +691,7 @@
         try {
           const resp = await fetch('/api/certificates', {
             method: 'POST',
-            headers: {
-              'X-Requested-With': 'XMLHttpRequest'
-            },
+            headers: buildAdminHeaders(),
             credentials: 'same-origin',
             body: fd
           });
@@ -739,7 +752,7 @@
         try {
           const resp = await fetch('/api/upload-media', {
             method: 'POST',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            headers: buildAdminHeaders(),
             credentials: 'same-origin',
             body: fd
           });

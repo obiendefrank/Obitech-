@@ -10,7 +10,7 @@ function normalizePhone(raw) {
   if (digits.startsWith('+')) return digits;
   if (digits.startsWith('254')) return `+${digits}`;
   if (digits.startsWith('0') && digits.length === 10) return `+254${digits.slice(1)}`;
-  if (digits.length === 9 && digits.startsWith('7')) return `+254${digits}`;
+  if (digits.length === 9 && (digits.startsWith('7') || digits.startsWith('1'))) return `+254${digits}`;
   return digits ? `+${digits}` : '';
 }
 
@@ -44,8 +44,12 @@ function verifyAdminCredentials(email, password, phone) {
 }
 
 function getSessionSecret() {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
   if (!global.__OBITECH_SESSION_SECRET__) {
-    global.__OBITECH_SESSION_SECRET__ = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+    global.__OBITECH_SESSION_SECRET__ = crypto
+      .createHmac('sha256', SALT)
+      .update(`${DEFAULT_EMAIL_HASH}:${DEFAULT_PASS_HASH}:${DEFAULT_PHONE_HASH}:session`)
+      .digest('hex');
   }
   return global.__OBITECH_SESSION_SECRET__;
 }
@@ -75,11 +79,16 @@ module.exports = (req, res) => {
   }
 
   const token = signAdminToken(String(email || '').trim().toLowerCase());
-  const isHttps = req.headers['x-forwarded-proto'] === 'https';
+  const proto = String((req.headers && req.headers['x-forwarded-proto']) || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const isHttps = proto === 'https';
   const cookieFlags = isHttps
     ? 'HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=43200'
     : 'HttpOnly; SameSite=Lax; Path=/; Max-Age=43200';
   res.setHeader('Set-Cookie', `obitech_admin_session=${token}; ${cookieFlags}`);
+  res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({
     ok: true,
     isAdmin: true,

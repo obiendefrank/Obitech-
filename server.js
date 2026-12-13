@@ -1016,6 +1016,10 @@ app.get(['/certificates', '/certificates/', '/certificates.html'], (req, res) =>
   res.sendFile(path.join(ROOT_DIR, 'data.html'));
 });
 
+app.get(['/videos', '/videos/', '/videos.html'], (req, res) => {
+  res.sendFile(path.join(ROOT_DIR, 'data.html'));
+});
+
 // Team auth verification
 app.post('/api/admin-auth', (req, res) => {
   const clientIp = getClientIp(req);

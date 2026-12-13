@@ -213,12 +213,23 @@
     const mediaGrid = document.getElementById('media-grid');
     const mediaBadge = document.getElementById('media-count-badge');
 
+    const initialPath = String(window.location.pathname || '').toLowerCase();
+    const isVideosRoute =
+      initialPath === '/videos' || initialPath === '/videos/' || initialPath === '/videos.html';
+
     let isAdmin = false;
     let certificates = [];
     let adminNews = [];
     let mediaResources = [];
     let currentNewsTab = 'daily';
-    let currentMediaFilter = 'all';
+    let currentMediaFilter = isVideosRoute ? 'video' : 'all';
+
+    if (isVideosRoute) {
+      document.title = 'Educational Videos | OBITECH-HUB';
+      document.querySelectorAll('[data-media-filter]').forEach((b) => {
+        b.classList.toggle('is-active', b.getAttribute('data-media-filter') === 'video');
+      });
+    }
 
     async function checkAdminSession() {
       try {
@@ -766,6 +777,12 @@
       const certSection = document.getElementById('certificates-section');
       if (certSection) {
         const yOffset = certSection.getBoundingClientRect().top + window.scrollY - 105;
+        window.scrollTo({ top: Math.max(0, yOffset), behavior: 'smooth' });
+      }
+    } else if (isVideosRoute || window.location.hash === '#media-section') {
+      const mediaSection = document.getElementById('media-section');
+      if (mediaSection) {
+        const yOffset = mediaSection.getBoundingClientRect().top + window.scrollY - 105;
         window.scrollTo({ top: Math.max(0, yOffset), behavior: 'smooth' });
       }
     }

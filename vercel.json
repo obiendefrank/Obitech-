@@ -38,6 +38,18 @@
       "destination": "/data.html"
     },
     {
+      "source": "/videos",
+      "destination": "/data.html"
+    },
+    {
+      "source": "/videos/",
+      "destination": "/data.html"
+    },
+    {
+      "source": "/videos.html",
+      "destination": "/data.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     }

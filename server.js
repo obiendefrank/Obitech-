@@ -1012,6 +1012,10 @@ app.get(['/team-workspace', '/team-workspace/', '/team-workspace.html', '/team',
   res.sendFile(path.join(ROOT_DIR, 'admin.html'));
 });
 
+app.get(['/certificates', '/certificates/', '/certificates.html'], (req, res) => {
+  res.sendFile(path.join(ROOT_DIR, 'data.html'));
+});
+
 // Team auth verification
 app.post('/api/admin-auth', (req, res) => {
   const clientIp = getClientIp(req);

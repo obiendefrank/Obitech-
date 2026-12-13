@@ -26,6 +26,18 @@
       "destination": "/admin.html"
     },
     {
+      "source": "/certificates",
+      "destination": "/data.html"
+    },
+    {
+      "source": "/certificates/",
+      "destination": "/data.html"
+    },
+    {
+      "source": "/certificates.html",
+      "destination": "/data.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     }

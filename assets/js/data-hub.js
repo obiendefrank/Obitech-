@@ -757,5 +757,17 @@
 
     await checkAdminSession();
     await loadAllData();
+
+    const path = String(window.location.pathname || '').toLowerCase();
+    if (path === '/certificates' || path === '/certificates/' || path === '/certificates.html' || window.location.hash === '#certificates-section') {
+      if (path.indexOf('/certificates') === 0) {
+        document.title = 'Verified Certificates | OBITECH-HUB';
+      }
+      const certSection = document.getElementById('certificates-section');
+      if (certSection) {
+        const yOffset = certSection.getBoundingClientRect().top + window.scrollY - 105;
+        window.scrollTo({ top: Math.max(0, yOffset), behavior: 'smooth' });
+      }
+    }
   });
 })();

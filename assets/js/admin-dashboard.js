@@ -2,6 +2,7 @@
   const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
   let inMemoryAdminToken = '';
   let fbContext = null;
+  let prewarmedFb = null;
 
   function buildAuthHeaders(extra) {
     const headers = Object.assign({ 'X-Requested-With': 'XMLHttpRequest' }, extra || {});
@@ -126,8 +127,11 @@
 
       try {
         const fb = fbContext ? fbContext.fb : await import('/assets/js/firebase-client.js');
+        if (!prewarmedFb) {
+          prewarmedFb = await fb.initFirebase();
+        }
         if (!fbContext) {
-          const { auth, db } = await fb.initFirebase();
+          const { auth, db } = prewarmedFb;
           if (auth.currentUser) {
             fbContext = { fb, auth, db };
           } else {
@@ -139,7 +143,7 @@
             });
           }
         }
-        const activeDb = fbContext ? fbContext.db : (await fb.initFirebase()).db;
+        const activeDb = fbContext ? fbContext.db : prewarmedFb.db;
         const [certSnap, newsSnap, mediaSnap] = await Promise.all([
           fb.getDocs(fb.query(fb.collection(activeDb, 'certificates'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
           fb.getDocs(fb.query(fb.collection(activeDb, 'newsItems'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
@@ -949,8 +953,15 @@
           markBtn.textContent = msg.status === 'resolved' ? 'Mark Reviewed' : 'Mark Resolved';
           markBtn.addEventListener('click', async function () {
             const nextStatus = msg.status === 'resolved' ? 'reviewed' : 'resolved';
-            await fb.updateDoc(fb.doc(db, 'contactMessages', msg.id), { status: nextStatus });
-            await loadFirestoreMessages();
+            try {
+              await fb.updateDoc(fb.doc(db, 'contactMessages', msg.id), { status: nextStatus });
+              await loadFirestoreMessages();
+            } catch (err) {
+              if (fbStatus) {
+                fbStatus.style.color = '#dc2626';
+                fbStatus.textContent = 'Unable to update inquiry status: ' + (err && err.message ? err.message : 'permission denied');
+              }
+            }
           });
 
           const delBtn = document.createElement('button');
@@ -960,8 +971,17 @@
           delBtn.addEventListener('click', async function () {
             delBtn.disabled = true;
             delBtn.textContent = 'Deleting...';
-            await fb.deleteDoc(fb.doc(db, 'contactMessages', msg.id));
-            await loadFirestoreMessages();
+            try {
+              await fb.deleteDoc(fb.doc(db, 'contactMessages', msg.id));
+              await loadFirestoreMessages();
+            } catch (err) {
+              delBtn.disabled = false;
+              delBtn.textContent = 'Delete Permanently';
+              if (fbStatus) {
+                fbStatus.style.color = '#dc2626';
+                fbStatus.textContent = 'Unable to delete inquiry: ' + (err && err.message ? err.message : 'permission denied');
+              }
+            }
           });
 
           footer.appendChild(markBtn);
@@ -979,7 +999,7 @@
           fbStatus.style.color = '#dc2626';
           fbStatus.textContent = 'Cloud Sync authorization required to read contact inquiries. Sign in with the authorized Google team account.';
         }
-        console.error('Firebase read error:', err);
+        console.warn('Firestore inquiry read notice:', err && err.code ? err.code : err);
       }
     }
 
@@ -1294,18 +1314,34 @@
 
     if (fbConnectBtn) {
       fbConnectBtn.addEventListener('click', async function () {
+        fbConnectBtn.disabled = true;
+        if (fbStatus) {
+          fbStatus.style.color = '#475569';
+          fbStatus.textContent = 'Connecting to Firebase Cloud Sync...';
+        }
         try {
           const fb = await import('/assets/js/firebase-client.js');
-          const { auth, db, googleProvider } = await fb.initFirebase();
-          await fb.signInWithPopup(auth, googleProvider);
-          fbContext = { fb, auth, db };
+          if (!prewarmedFb) {
+            prewarmedFb = await fb.initFirebase();
+          }
+          const result = await fb.connectGoogleAuth(prewarmedFb);
+          if (!result.ok) {
+            if (fbStatus) {
+              fbStatus.style.color = '#dc2626';
+              fbStatus.textContent = result.message || 'Firebase Google sign-in could not be completed.';
+            }
+            return;
+          }
+          fbContext = { fb, auth: result.auth, db: result.db };
           await loadFirestoreMessages();
         } catch (err) {
           if (fbStatus) {
             fbStatus.style.color = '#dc2626';
-            fbStatus.textContent = 'Firebase Google sign-in was cancelled or blocked.';
+            fbStatus.textContent = 'Unable to connect to Firebase right now. Please check your connection and try again.';
           }
-          console.error('Firebase connect error:', err);
+          console.warn('Firebase connect notice:', err && err.code ? err.code : err);
+        } finally {
+          fbConnectBtn.disabled = false;
         }
       });
     }

@@ -56,6 +56,7 @@ export async function initFirebase() {
     }
 
     const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
 
     // Non-blocking connection validation
     try {
@@ -69,6 +70,66 @@ export async function initFirebase() {
     return { app, auth, db, googleProvider, cfg };
   })();
   return cachedPromise;
+}
+
+export function describeAuthError(err) {
+  const code = err && err.code ? String(err.code) : '';
+  switch (code) {
+    case 'auth/network-request-failed':
+      return 'Unable to reach Google Sign-In (network request failed). Check your internet connection, disable any ad/tracker blocker for googleapis.com, and try again.';
+    case 'auth/popup-blocked':
+      return 'The Google sign-in popup was blocked by your browser. Please allow popups for this site and click Connect Cloud Sync again.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Google sign-in popup was closed before completing. Click Connect Cloud Sync to try again.';
+    case 'auth/unauthorized-domain':
+      return 'This domain (' + (typeof window !== 'undefined' ? window.location.hostname : '') + ') is not authorized in Firebase Authentication settings.';
+    default:
+      return 'Google sign-in could not be completed. Please try again.';
+  }
+}
+
+export async function connectGoogleAuth(prewarmed) {
+  const ctx = prewarmed || (await initFirebase());
+  const { auth, db, googleProvider } = ctx;
+
+  if (auth.currentUser) {
+    return { ok: true, auth, db, user: auth.currentUser };
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return {
+      ok: false,
+      code: 'auth/network-request-failed',
+      message: 'Your browser is offline. Reconnect to the internet and try Connect Cloud Sync again.'
+    };
+  }
+
+  try {
+    const cred = await signInWithPopup(auth, googleProvider);
+    return { ok: true, auth, db, user: cred && cred.user ? cred.user : auth.currentUser };
+  } catch (firstErr) {
+    if (firstErr && firstErr.code === 'auth/network-request-failed') {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      try {
+        const retryCred = await signInWithPopup(auth, googleProvider);
+        return { ok: true, auth, db, user: retryCred && retryCred.user ? retryCred.user : auth.currentUser };
+      } catch (retryErr) {
+        console.warn('Firebase Auth network retry failed:', retryErr && retryErr.code ? retryErr.code : retryErr);
+        return {
+          ok: false,
+          code: (retryErr && retryErr.code) || 'auth/network-request-failed',
+          message: describeAuthError(retryErr)
+        };
+      }
+    }
+    console.warn('Firebase Auth sign-in did not complete:', firstErr && firstErr.code ? firstErr.code : firstErr);
+    return {
+      ok: false,
+      code: (firstErr && firstErr.code) || 'auth/unknown',
+      message: describeAuthError(firstErr)
+    };
+  }
 }
 
 async function commitContactMessageViaRest(cfg, docId, payload) {

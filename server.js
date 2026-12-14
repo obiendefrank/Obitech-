@@ -101,9 +101,9 @@ app.use((req, res, next) => {
   const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
   const referer = String(req.headers.referer || '').toLowerCase();
   const isPreviewIframe =
-    fetchDest === 'iframe' &&
-    (fetchSite === 'cross-site' ||
-      /google\.com|googleusercontent\.com|usercontent\.goog|localhost|127\.0\.0\.1/.test(referer));
+    fetchDest === 'iframe' ||
+    fetchSite === 'cross-site' ||
+    /google\.com|googleusercontent\.com|usercontent\.goog|localhost|127\.0\.0\.1/.test(referer);
   if (!isPreviewIframe) {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   }
@@ -564,10 +564,14 @@ function isTeamBypassPath(reqPath) {
   if (
     reqPath === '/admin.html' ||
     reqPath === '/admin' ||
+    reqPath === '/admin/' ||
     reqPath === '/team-workspace' ||
     reqPath === '/team-workspace/' ||
     reqPath === '/team-workspace.html' ||
     reqPath === '/team' ||
+    reqPath === '/team/' ||
+    reqPath === '/team workspace' ||
+    reqPath === '/team workspace/' ||
     reqPath === '/team%20workspace'
   ) {
     return true;
@@ -1014,9 +1018,24 @@ app.get('/home', (req, res) => {
   res.sendFile(path.join(ROOT_DIR, 'index.html'));
 });
 
-app.get(['/team-workspace', '/team-workspace/', '/team-workspace.html', '/team', '/team%20workspace'], (req, res) => {
-  res.sendFile(path.join(ROOT_DIR, 'admin.html'));
-});
+app.get(
+  [
+    '/team-workspace',
+    '/team-workspace/',
+    '/team-workspace.html',
+    '/team',
+    '/team/',
+    '/team workspace',
+    '/team workspace/',
+    '/team%20workspace',
+    '/admin',
+    '/admin/',
+    '/admin.html'
+  ],
+  (req, res) => {
+    res.sendFile(path.join(ROOT_DIR, 'admin.html'));
+  }
+);
 
 function renderDataHubVariant(variant) {
   const dataHtmlPath = path.join(ROOT_DIR, 'data.html');

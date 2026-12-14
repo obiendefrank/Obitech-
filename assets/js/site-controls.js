@@ -309,7 +309,11 @@
           }
 
           showTeamAlert('Team credentials verified! Redirecting to Team Workspace...', false);
-          window.location.assign(data.redirect || '/team-workspace');
+          const baseRedirect = data.redirect || '/team-workspace';
+          const targetUrl = data.token
+            ? baseRedirect + '#team_auth=' + encodeURIComponent(data.token)
+            : baseRedirect;
+          window.location.assign(targetUrl);
         } catch {
           showTeamAlert('Unable to connect to authentication server.', true);
         } finally {

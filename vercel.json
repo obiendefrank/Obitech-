@@ -26,6 +26,18 @@
       "destination": "/admin.html"
     },
     {
+      "source": "/team/",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/admin/",
+      "destination": "/admin.html"
+    },
+    {
       "source": "/certificates",
       "destination": "/certificates.html"
     },

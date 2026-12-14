@@ -4,6 +4,24 @@
 
   function readStoredAdminToken() {
     try {
+      const hash = String(window.location.hash || '');
+      const match = hash.match(/(?:^#|&)team_auth=([^&]+)/);
+      if (match && match[1]) {
+        const token = decodeURIComponent(match[1]);
+        try {
+          sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+        } catch {
+          // Ignore restricted storage environments
+        }
+        try {
+          if (window.history && typeof window.history.replaceState === 'function') {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          }
+        } catch {
+          // Ignore history errors
+        }
+        return token;
+      }
       return sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
     } catch {
       return '';

@@ -1068,16 +1068,19 @@
           return;
         }
         const email = document.getElementById('admin-gate-email').value.trim();
-        const phone = document.getElementById('admin-gate-phone').value.trim();
-        const password = document.getElementById('admin-gate-password').value;
+        if (!email) {
+          if (gateAlert) {
+            gateAlert.style.color = '#dc2626';
+            gateAlert.textContent = 'Please enter your authorized team email.';
+          }
+          return;
+        }
 
         if (
           window.ObiFormGuard &&
           (typeof window.ObiFormGuard.detectAndReportPayload === 'function'
-            ? window.ObiFormGuard.detectAndReportPayload(gateTarget, [email, phone, password])
-            : window.ObiFormGuard.hasHackingPayload(email) ||
-              window.ObiFormGuard.hasHackingPayload(phone) ||
-              window.ObiFormGuard.hasHackingPayload(password))
+            ? window.ObiFormGuard.detectAndReportPayload(gateTarget, [email])
+            : window.ObiFormGuard.hasHackingPayload(email))
         ) {
           if (gateAlert) {
             gateAlert.style.color = '#dc2626';
@@ -1099,13 +1102,13 @@
               'X-Requested-With': 'XMLHttpRequest'
             },
             credentials: 'same-origin',
-            body: JSON.stringify({ email, phone, password, website_hp: websiteHp })
+            body: JSON.stringify({ email, website_hp: websiteHp })
           });
           const data = await resp.json().catch(() => ({}));
           if (!resp.ok || !data.isAdmin) {
             if (gateAlert) {
               gateAlert.style.color = '#dc2626';
-              gateAlert.textContent = data.error || 'Invalid team credentials.';
+              gateAlert.textContent = data.error || 'Unauthorized team email address.';
             }
             return;
           }
@@ -1119,7 +1122,7 @@
         } catch {
           if (gateAlert) {
             gateAlert.style.color = '#dc2626';
-            gateAlert.textContent = 'Unable to verify team credentials.';
+            gateAlert.textContent = 'Unable to verify team email.';
           }
         } finally {
           if (gateSubmitBtn) {

@@ -128,7 +128,7 @@
       '    </div>',
       '    <div>',
       '      <h3 id="team-modal-title">Team Member Sign In</h3>',
-      '      <p>Enter your authorized team email, phone number, and password.</p>',
+      '      <p>Enter your authorized team email address to open the Team Workspace.</p>',
       '    </div>',
       '  </div>',
       '  <div id="team-modal-alert" class="auth-alert" role="alert"><span class="alert-text"></span></div>',
@@ -138,28 +138,8 @@
       '      <input type="text" id="team-website-hp" name="website_hp" tabindex="-1" autocomplete="off">',
       '    </div>',
       '    <div class="auth-field-group">',
-      '      <label for="team-signin-email" class="auth-field-label">Email Address</label>',
-      '      <input type="email" id="team-signin-email" placeholder="Enter your team email" autocomplete="email" required>',
-      '    </div>',
-      '    <div class="auth-field-group">',
-      '      <label for="team-signin-phone" class="auth-field-label">Phone Number</label>',
-      '      <input type="tel" id="team-signin-phone" placeholder="Enter your team phone number" autocomplete="tel" required>',
-      '    </div>',
-      '    <div class="auth-field-group">',
-      '      <label for="team-signin-password" class="auth-field-label">Password</label>',
-      '      <div class="auth-pwd-wrap">',
-      '        <input type="password" id="team-signin-password" placeholder="Enter your team password" autocomplete="current-password" required>',
-      '        <button type="button" id="team-pwd-toggle" class="auth-pwd-toggle" aria-label="Show password">',
-      '          <svg class="icon-eye" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
-      '            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>',
-      '            <circle cx="12" cy="12" r="3"></circle>',
-      '          </svg>',
-      '          <svg class="icon-eye-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
-      '            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>',
-      '            <line x1="1" y1="1" x2="23" y2="23"></line>',
-      '          </svg>',
-      '        </button>',
-      '      </div>',
+      '      <label for="team-signin-email" class="auth-field-label">Authorized Team Email</label>',
+      '      <input type="email" id="team-signin-email" placeholder="Enter your authorized team email" autocomplete="email" required>',
       '    </div>',
       '    <button type="submit" id="team-signin-submit" class="auth-submit-btn">',
       '      <svg class="btn-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">',
@@ -183,9 +163,6 @@
     const alertBox = document.getElementById('team-modal-alert');
     const form = document.getElementById('team-signin-form');
     const emailInput = document.getElementById('team-signin-email');
-    const phoneInput = document.getElementById('team-signin-phone');
-    const passwordInput = document.getElementById('team-signin-password');
-    const pwdToggle = document.getElementById('team-pwd-toggle');
     const submitBtn = document.getElementById('team-signin-submit');
     const hpInput = document.getElementById('team-website-hp');
 
@@ -232,14 +209,6 @@
       if (e.target === modal) closeTeamModal();
     });
 
-    if (pwdToggle && passwordInput) {
-      pwdToggle.addEventListener('click', function () {
-        const isPwd = passwordInput.type === 'password';
-        passwordInput.type = isPwd ? 'text' : 'password';
-        pwdToggle.classList.toggle('is-visible', isPwd);
-      });
-    }
-
     if (form) {
       form.addEventListener('submit', async function (e) {
         e.preventDefault();
@@ -255,15 +224,13 @@
         }
 
         const email = String(emailInput ? emailInput.value : '').trim();
-        const phone = String(phoneInput ? phoneInput.value : '').trim();
-        const password = String(passwordInput ? passwordInput.value : '');
 
-        if (!email || !phone || !password) {
-          showTeamAlert('Please fill in email, phone number, and password.', true);
+        if (!email) {
+          showTeamAlert('Please enter your authorized team email address.', true);
           return;
         }
 
-        if (hasHackingScript(email) || hasHackingScript(phone) || hasHackingScript(password)) {
+        if (hasHackingScript(email)) {
           if (window.ObiFormGuard && typeof window.ObiFormGuard.reportTrap === 'function') {
             window.ObiFormGuard.reportTrap('/#team-signin-form', 'exploit_payload', 'Script/injection payload attempted in Team Sign-In modal');
           }
@@ -286,8 +253,6 @@
             credentials: 'same-origin',
             body: JSON.stringify({
               email: email,
-              phone: phone,
-              password: password,
               website_hp: websiteHp
             })
           });
@@ -296,7 +261,7 @@
           });
 
           if (!resp.ok || !data.isAdmin) {
-            showTeamAlert(data.error || 'Invalid team credentials.', true);
+            showTeamAlert(data.error || 'Unauthorized team email address.', true);
             return;
           }
 
@@ -308,7 +273,7 @@
             }
           }
 
-          showTeamAlert('Team credentials verified! Redirecting to Team Workspace...', false);
+          showTeamAlert('Team email verified! Redirecting to Team Workspace...', false);
           const baseRedirect = data.redirect || '/team-workspace';
           const targetUrl = data.token
             ? baseRedirect + '#team_auth=' + encodeURIComponent(data.token)

@@ -1,16 +1,14 @@
 const crypto = require('crypto');
 
 const SALT = 'obitech_salt_2026_v1';
-const DEFAULT_EMAIL_HASH = '462e716074e6b844808c1c82ae1c2ad72229b4d63754bb542745499a3bea4825';
-const DEFAULT_PASS_HASH = 'eb15fa48fb970a6e89fd4ab9a65378bbf6c2a96582ec22825c79a312d3cd46e5';
-const DEFAULT_PHONE_HASH = '8e2ee99e132e682a2d3aa139470c692d4078f9ec891a8645f761ca6618b88648';
+const DEFAULT_EMAIL_HASH = 'd8c45ebcb5bc784b35fdf64c617f74eb92970795b1adb7d53722aad28d378a4b';
 
 function getSessionSecret() {
   if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
   if (!global.__OBITECH_SESSION_SECRET__) {
     global.__OBITECH_SESSION_SECRET__ = crypto
       .createHmac('sha256', SALT)
-      .update(`${DEFAULT_EMAIL_HASH}:${DEFAULT_PASS_HASH}:${DEFAULT_PHONE_HASH}:session`)
+      .update(`${DEFAULT_EMAIL_HASH}:session`)
       .digest('hex');
   }
   return global.__OBITECH_SESSION_SECRET__;

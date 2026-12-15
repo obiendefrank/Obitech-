@@ -41,14 +41,12 @@ fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 // Salted scrypt verification (no plaintext credentials in source)
 const SALT = 'obitech_salt_2026_v1';
-const DEFAULT_EMAIL_HASH = '462e716074e6b844808c1c82ae1c2ad72229b4d63754bb542745499a3bea4825';
-const DEFAULT_PASS_HASH = 'eb15fa48fb970a6e89fd4ab9a65378bbf6c2a96582ec22825c79a312d3cd46e5';
-const DEFAULT_PHONE_HASH = '8e2ee99e132e682a2d3aa139470c692d4078f9ec891a8645f761ca6618b88648';
+const DEFAULT_EMAIL_HASH = 'd8c45ebcb5bc784b35fdf64c617f74eb92970795b1adb7d53722aad28d378a4b';
 const SESSION_SECRET =
   process.env.SESSION_SECRET ||
   crypto
     .createHmac('sha256', SALT)
-    .update(`${DEFAULT_EMAIL_HASH}:${DEFAULT_PASS_HASH}:${DEFAULT_PHONE_HASH}:session`)
+    .update(`${DEFAULT_EMAIL_HASH}:session`)
     .digest('hex');
 
 function hasHackingScript(value) {
@@ -128,27 +126,15 @@ function safeHashMatch(input, targetHashHex) {
   return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
 }
 
-function verifyAdminCredentials(email, password, phone) {
+function verifyAdminCredentials(email) {
   const normalizedEmail = String(email || '').trim().toLowerCase();
-  const normalizedPhone = normalizePhone(phone);
-  const rawPassword = String(password || '');
+  if (!normalizedEmail) return false;
 
   const envEmail = process.env.ADMIN_EMAIL ? process.env.ADMIN_EMAIL.trim().toLowerCase() : '';
-  const envPass = process.env.ADMIN_PASSWORD || '';
-  const envPhone = process.env.ADMIN_PHONE ? normalizePhone(process.env.ADMIN_PHONE) : '';
-
-  const emailOk = envEmail
-    ? normalizedEmail === envEmail
+  return envEmail
+    ? normalizedEmail.length === envEmail.length &&
+        crypto.timingSafeEqual(Buffer.from(normalizedEmail), Buffer.from(envEmail))
     : safeHashMatch(normalizedEmail, DEFAULT_EMAIL_HASH);
-  const passOk = envPass
-    ? rawPassword.length === envPass.length &&
-      crypto.timingSafeEqual(Buffer.from(rawPassword), Buffer.from(envPass))
-    : safeHashMatch(rawPassword, DEFAULT_PASS_HASH);
-  const phoneOk = envPhone
-    ? normalizedPhone === envPhone
-    : safeHashMatch(normalizedPhone, DEFAULT_PHONE_HASH);
-
-  return emailOk && passOk && phoneOk;
 }
 
 function signAdminToken(email) {
@@ -1078,10 +1064,10 @@ app.get(['/videos', '/videos/', '/videos.html'], (req, res) => {
   res.type('html').send(renderDataHubVariant('videos'));
 });
 
-// Team auth verification
+// Team auth verification (authorized email only)
 app.post('/api/admin-auth', (req, res) => {
   const clientIp = getClientIp(req);
-  const { email, password, phone, website_hp } = req.body || {};
+  const { email, website_hp } = req.body || {};
 
   if (website_hp && String(website_hp).trim().length > 0) {
     recordSecurityEvent({
@@ -1109,7 +1095,23 @@ app.post('/api/admin-auth', (req, res) => {
     });
   }
 
-  if (!verifyAdminCredentials(email, password, phone)) {
+  if (hasHackingScript(email)) {
+    recordSecurityEvent({
+      ip: clientIp,
+      target: '/api/admin-auth (Team Sign-In)',
+      method: 'POST',
+      category: 'Form Exploit Payload',
+      outcome: 'Blocked (Unsuccessful)',
+      succeeded: false,
+      userAgent: req.headers['user-agent'] || '',
+      detail: 'Script/markup injection attempted in Team sign-in email',
+      shouldBlock: true,
+      blockReason: 'Exploit payload in Team sign-in'
+    });
+    return res.status(400).json({ ok: false, isAdmin: false, error: 'Unsupported characters detected in email.' });
+  }
+
+  if (!verifyAdminCredentials(email)) {
     const prev =
       attemptState && nowMs - attemptState.windowStart < AUTH_WINDOW_MS
         ? attemptState
@@ -1136,7 +1138,7 @@ app.post('/api/admin-auth', (req, res) => {
       isAdmin: false,
       error: exceededBruteForce
         ? 'Too many failed sign-in attempts. Your IP has been temporarily restricted.'
-        : 'Invalid team credentials.'
+        : 'Unauthorized team email address.'
     });
   }
 

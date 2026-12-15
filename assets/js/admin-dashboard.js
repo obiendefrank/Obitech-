@@ -61,9 +61,21 @@
   document.addEventListener('DOMContentLoaded', async function () {
     const loginGate = document.getElementById('admin-login-gate');
     const workspace = document.getElementById('admin-workspace');
-    const gateForm = document.getElementById('admin-gate-form');
+    const gateGoogleBtn = document.getElementById('admin-gate-google-btn');
+    const gateGoogleLabel = document.getElementById('admin-gate-google-label');
     const gateAlert = document.getElementById('admin-gate-alert');
     const logoutBtn = document.getElementById('admin-logout-btn');
+
+    let fbModuleCache = null;
+    const prewarmPromise = import('/assets/js/firebase-client.js')
+      .then(async function (fb) {
+        fbModuleCache = fb;
+        prewarmedFb = await fb.initFirebase();
+        return { fb: fb, ctx: prewarmedFb };
+      })
+      .catch(function () {
+        return null;
+      });
 
     const statServices = document.getElementById('stat-services');
     const statCerts = document.getElementById('stat-certs');
@@ -131,8 +143,64 @@
           }
         }
       } catch {
-        // Not authenticated
+        // Not authenticated yet via server session
       }
+
+      // If user is already signed in with Google via Firebase Auth, verify ID token with server
+      try {
+        const ready = await prewarmPromise;
+        if (ready && ready.fb && ready.ctx && ready.ctx.auth) {
+          const fb = ready.fb;
+          const auth = ready.ctx.auth;
+          const db = ready.ctx.db;
+          const activeUser = auth.currentUser || await new Promise(function (resolve) {
+            let done = false;
+            const unsub = fb.onAuthStateChanged(auth, function (u) {
+              if (!done) {
+                done = true;
+                unsub();
+                resolve(u || null);
+              }
+            });
+            setTimeout(function () {
+              if (!done) {
+                done = true;
+                unsub();
+                resolve(auth.currentUser || null);
+              }
+            }, 1500);
+          });
+
+          if (activeUser && activeUser.emailVerified) {
+            const idToken = await activeUser.getIdToken();
+            const authResp = await fetch('/api/admin-auth', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+              },
+              credentials: 'same-origin',
+              body: JSON.stringify({ idToken: idToken })
+            });
+            const authData = await authResp.json().catch(function () { return {}; });
+            if (authResp.ok && authData.isAdmin) {
+              if (authData.token) persistAdminToken(authData.token);
+              fbContext = { fb: fb, auth: auth, db: db };
+              const idLabel = document.getElementById('admin-identity-label');
+              if (idLabel && authData.email) {
+                idLabel.textContent = 'Signed in as ' + authData.email;
+              }
+              setGateState(true);
+              await refreshAll();
+              await loadFirestoreMessages();
+              return true;
+            }
+          }
+        }
+      } catch {
+        // Fall through to Google sign-in gate
+      }
+
       persistAdminToken('');
       setGateState(false);
       return false;
@@ -1050,51 +1118,28 @@
       }
     }
 
-    if (gateForm) {
-      gateForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
+    if (gateGoogleBtn) {
+      gateGoogleBtn.addEventListener('click', async function () {
         if (gateAlert) gateAlert.textContent = '';
-        const hpEl = gateForm.querySelector('input[name="website_hp"]');
-        const websiteHp = hpEl ? hpEl.value.trim() : '';
-        const gateTarget = (window.location.pathname || '/team-workspace') + '#admin-gate-form';
-        if (websiteHp) {
-          if (window.ObiFormGuard && typeof window.ObiFormGuard.reportTrap === 'function') {
-            window.ObiFormGuard.reportTrap(gateTarget, 'honeypot_field', 'Hidden website_hp field filled on Team sign-in page');
-          }
-          if (gateAlert) {
-            gateAlert.style.color = '#dc2626';
-            gateAlert.textContent = 'Verification failed.';
-          }
-          return;
-        }
-        const email = document.getElementById('admin-gate-email').value.trim();
-        if (!email) {
-          if (gateAlert) {
-            gateAlert.style.color = '#dc2626';
-            gateAlert.textContent = 'Please enter your authorized team email.';
-          }
-          return;
-        }
+        gateGoogleBtn.disabled = true;
+        if (gateGoogleLabel) gateGoogleLabel.textContent = 'Signing in with Google...';
 
-        if (
-          window.ObiFormGuard &&
-          (typeof window.ObiFormGuard.detectAndReportPayload === 'function'
-            ? window.ObiFormGuard.detectAndReportPayload(gateTarget, [email])
-            : window.ObiFormGuard.hasHackingPayload(email))
-        ) {
-          if (gateAlert) {
-            gateAlert.style.color = '#dc2626';
-            gateAlert.textContent = 'Unsupported characters detected.';
-          }
-          return;
-        }
-
-        const gateSubmitBtn = document.getElementById('admin-gate-submit');
-        if (gateSubmitBtn) {
-          gateSubmitBtn.disabled = true;
-          gateSubmitBtn.textContent = 'Verifying...';
-        }
         try {
+          const ready = fbModuleCache && prewarmedFb ? { fb: fbModuleCache, ctx: prewarmedFb } : await prewarmPromise;
+          const fb = ready && ready.fb ? ready.fb : await import('/assets/js/firebase-client.js');
+          const ctx = ready && ready.ctx ? ready.ctx : await fb.initFirebase();
+          prewarmedFb = ctx;
+
+          const result = await fb.connectGoogleAuth(ctx, { forcePopup: true });
+          if (!result.ok || !result.user) {
+            if (gateAlert) {
+              gateAlert.style.color = '#dc2626';
+              gateAlert.textContent = result.message || 'Google sign-in could not be completed.';
+            }
+            return;
+          }
+
+          const idToken = await result.user.getIdToken(true);
           const resp = await fetch('/api/admin-auth', {
             method: 'POST',
             headers: {
@@ -1102,33 +1147,41 @@
               'X-Requested-With': 'XMLHttpRequest'
             },
             credentials: 'same-origin',
-            body: JSON.stringify({ email, website_hp: websiteHp })
+            body: JSON.stringify({ idToken: idToken })
           });
           const data = await resp.json().catch(() => ({}));
           if (!resp.ok || !data.isAdmin) {
+            if (resp.status === 403 && result.auth) {
+              try {
+                await fb.signOut(result.auth);
+              } catch {
+                // Ignore sign-out error
+              }
+            }
             if (gateAlert) {
               gateAlert.style.color = '#dc2626';
-              gateAlert.textContent = data.error || 'Unauthorized team email address.';
+              gateAlert.textContent = data.error || 'This Google account is not authorized for Team Workspace.';
             }
             return;
           }
+
           if (data.token) persistAdminToken(data.token);
+          fbContext = { fb: fb, auth: result.auth, db: result.db };
           const idLabel = document.getElementById('admin-identity-label');
-          if (idLabel && email) {
-            idLabel.textContent = 'Signed in as ' + email.toLowerCase();
+          if (idLabel && (data.email || result.user.email)) {
+            idLabel.textContent = 'Signed in as ' + String(data.email || result.user.email).toLowerCase();
           }
           setGateState(true);
           await refreshAll();
+          await loadFirestoreMessages();
         } catch {
           if (gateAlert) {
             gateAlert.style.color = '#dc2626';
-            gateAlert.textContent = 'Unable to verify team email.';
+            gateAlert.textContent = 'Unable to complete Google sign-in. Please try again.';
           }
         } finally {
-          if (gateSubmitBtn) {
-            gateSubmitBtn.disabled = false;
-            gateSubmitBtn.textContent = 'Unlock Team Workspace';
-          }
+          gateGoogleBtn.disabled = false;
+          if (gateGoogleLabel) gateGoogleLabel.textContent = 'Sign in with Google';
         }
       });
     }
@@ -1144,6 +1197,15 @@
         } catch {
           // Proceed clearing local session
         }
+        try {
+          const ready = fbModuleCache && prewarmedFb ? { fb: fbModuleCache, ctx: prewarmedFb } : await prewarmPromise;
+          if (ready && ready.fb && ready.ctx && ready.ctx.auth && ready.ctx.auth.currentUser) {
+            await ready.fb.signOut(ready.ctx.auth);
+          }
+        } catch {
+          // Ignore Firebase sign-out errors
+        }
+        fbContext = null;
         persistAdminToken('');
         setGateState(false);
       });

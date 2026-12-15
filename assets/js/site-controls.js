@@ -3,15 +3,6 @@
   const THEME_STORAGE_KEY = 'obitech_theme';
   const ADMIN_TOKEN_KEY = 'obitech_admin_token';
 
-  function hasHackingScript(value) {
-    if (window.ObiFormGuard && typeof window.ObiFormGuard.hasHackingPayload === 'function') {
-      return window.ObiFormGuard.hasHackingPayload(value);
-    }
-    return /<\s*\/?\s*(script|iframe|object|embed|svg|style|link|meta)\b|javascript\s*:|vbscript\s*:|\bon(?:error|load|click|mouseover|focus|submit)\s*=|document\.cookie|\beval\s*\(/i.test(
-      String(value || '')
-    );
-  }
-
   function applyTheme(mode) {
     const isDark = mode === 'dark';
     const root = document.documentElement;
@@ -128,26 +119,22 @@
       '    </div>',
       '    <div>',
       '      <h3 id="team-modal-title">Team Member Sign In</h3>',
-      '      <p>Enter your authorized team email address to open the Team Workspace.</p>',
+      '      <p>Sign in with your authorized Google account to open the Team Workspace.</p>',
       '    </div>',
       '  </div>',
       '  <div id="team-modal-alert" class="auth-alert" role="alert"><span class="alert-text"></span></div>',
-      '  <form id="team-signin-form" class="auth-form" novalidate>',
-      '    <div class="obi-hp-field" aria-hidden="true">',
-      '      <label for="team-website-hp">Website</label>',
-      '      <input type="text" id="team-website-hp" name="website_hp" tabindex="-1" autocomplete="off">',
-      '    </div>',
-      '    <div class="auth-field-group">',
-      '      <label for="team-signin-email" class="auth-field-label">Authorized Team Email</label>',
-      '      <input type="email" id="team-signin-email" placeholder="Enter your authorized team email" autocomplete="email" required>',
-      '    </div>',
-      '    <button type="submit" id="team-signin-submit" class="auth-submit-btn">',
-      '      <svg class="btn-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">',
-      '        <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>',
+      '  <div class="auth-form">',
+      '    <button type="button" id="team-google-signin-btn" class="auth-google-btn">',
+      '      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">',
+      '        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"></path>',
+      '        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"></path>',
+      '        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"></path>',
+      '        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"></path>',
       '      </svg>',
-      '      <span>Sign In to Team Workspace</span>',
+      '      <span id="team-google-signin-label">Continue with Google</span>',
       '    </button>',
-      '  </form>',
+      '    <p style="margin: 12px 0 0; font-size: 12px; color: #64748b; text-align: center;">Only the authorized OBITECH-HUB Google account can access the Team Workspace.</p>',
+      '  </div>',
       '</div>'
     ].join('\n');
 
@@ -161,10 +148,20 @@
     const modal = ensureTeamSignInModal();
     const closeBtn = document.getElementById('team-modal-close');
     const alertBox = document.getElementById('team-modal-alert');
-    const form = document.getElementById('team-signin-form');
-    const emailInput = document.getElementById('team-signin-email');
-    const submitBtn = document.getElementById('team-signin-submit');
-    const hpInput = document.getElementById('team-website-hp');
+    const googleBtn = document.getElementById('team-google-signin-btn');
+    const googleLabel = document.getElementById('team-google-signin-label');
+
+    let prewarmed = null;
+    const prewarmPromise = import('/assets/js/firebase-client.js')
+      .then(function (fb) {
+        return fb.initFirebase().then(function (ctx) {
+          prewarmed = { fb: fb, ctx: ctx };
+          return prewarmed;
+        });
+      })
+      .catch(function () {
+        return null;
+      });
 
     function showTeamAlert(msg, isError) {
       if (!alertBox) return;
@@ -189,7 +186,7 @@
       }
       modal.classList.add('is-open');
       modal.setAttribute('aria-hidden', 'false');
-      if (emailInput) emailInput.focus();
+      if (googleBtn) googleBtn.focus();
     }
 
     function closeTeamModal() {
@@ -209,41 +206,24 @@
       if (e.target === modal) closeTeamModal();
     });
 
-    if (form) {
-      form.addEventListener('submit', async function (e) {
-        e.preventDefault();
+    if (googleBtn) {
+      googleBtn.addEventListener('click', async function () {
         clearTeamAlert();
-
-        const websiteHp = hpInput ? hpInput.value.trim() : '';
-        if (websiteHp) {
-          if (window.ObiFormGuard && typeof window.ObiFormGuard.reportTrap === 'function') {
-            window.ObiFormGuard.reportTrap('/#team-signin-form', 'honeypot_field', 'Hidden website_hp field filled in Team Sign-In modal');
-          }
-          showTeamAlert('Verification failed.', true);
-          return;
-        }
-
-        const email = String(emailInput ? emailInput.value : '').trim();
-
-        if (!email) {
-          showTeamAlert('Please enter your authorized team email address.', true);
-          return;
-        }
-
-        if (hasHackingScript(email)) {
-          if (window.ObiFormGuard && typeof window.ObiFormGuard.reportTrap === 'function') {
-            window.ObiFormGuard.reportTrap('/#team-signin-form', 'exploit_payload', 'Script/injection payload attempted in Team Sign-In modal');
-          }
-          showTeamAlert('Unsupported characters detected in input.', true);
-          return;
-        }
-
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.classList.add('is-loading');
-        }
+        googleBtn.disabled = true;
+        if (googleLabel) googleLabel.textContent = 'Signing in with Google...';
 
         try {
+          const ready = prewarmed || (await prewarmPromise);
+          const fb = ready && ready.fb ? ready.fb : await import('/assets/js/firebase-client.js');
+          const ctx = ready && ready.ctx ? ready.ctx : await fb.initFirebase();
+          const result = await fb.connectGoogleAuth(ctx, { forcePopup: true });
+
+          if (!result.ok || !result.user) {
+            showTeamAlert(result.message || 'Google sign-in could not be completed.', true);
+            return;
+          }
+
+          const idToken = await result.user.getIdToken(true);
           const resp = await fetch('/api/admin-auth', {
             method: 'POST',
             headers: {
@@ -251,17 +231,21 @@
               'X-Requested-With': 'XMLHttpRequest'
             },
             credentials: 'same-origin',
-            body: JSON.stringify({
-              email: email,
-              website_hp: websiteHp
-            })
+            body: JSON.stringify({ idToken: idToken })
           });
           const data = await resp.json().catch(function () {
             return {};
           });
 
           if (!resp.ok || !data.isAdmin) {
-            showTeamAlert(data.error || 'Unauthorized team email address.', true);
+            if (resp.status === 403 && result.auth) {
+              try {
+                await fb.signOut(result.auth);
+              } catch {
+                // Ignore sign-out error
+              }
+            }
+            showTeamAlert(data.error || 'This Google account is not authorized for Team Workspace.', true);
             return;
           }
 
@@ -273,19 +257,17 @@
             }
           }
 
-          showTeamAlert('Team email verified! Redirecting to Team Workspace...', false);
+          showTeamAlert('Google account verified! Redirecting to Team Workspace...', false);
           const baseRedirect = data.redirect || '/team-workspace';
           const targetUrl = data.token
             ? baseRedirect + '#team_auth=' + encodeURIComponent(data.token)
             : baseRedirect;
           window.location.assign(targetUrl);
         } catch {
-          showTeamAlert('Unable to connect to authentication server.', true);
+          showTeamAlert('Unable to complete Google sign-in. Please try again.', true);
         } finally {
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.classList.remove('is-loading');
-          }
+          googleBtn.disabled = false;
+          if (googleLabel) googleLabel.textContent = 'Continue with Google';
         }
       });
     }

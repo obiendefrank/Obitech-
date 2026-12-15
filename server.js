@@ -137,6 +137,93 @@ function verifyAdminCredentials(email) {
     : safeHashMatch(normalizedEmail, DEFAULT_EMAIL_HASH);
 }
 
+const FIREBASE_PROJECT_ID = (() => {
+  if (process.env.FIREBASE_PROJECT_ID) return process.env.FIREBASE_PROJECT_ID.trim();
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'firebase-applet-config.json'), 'utf8'));
+    if (cfg && cfg.projectId) return String(cfg.projectId).trim();
+  } catch {
+    // Fallback to configured project ID
+  }
+  return 'extreme-abacus-df38q';
+})();
+
+const FIREBASE_CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+let cachedFirebaseCerts = { certs: null, expiresAt: 0 };
+
+async function getFirebasePublicCerts(forceRefresh) {
+  const now = Date.now();
+  if (!forceRefresh && cachedFirebaseCerts.certs && now < cachedFirebaseCerts.expiresAt) {
+    return cachedFirebaseCerts.certs;
+  }
+  const resp = await fetch(FIREBASE_CERTS_URL);
+  if (!resp.ok) {
+    throw new Error(`Unable to fetch Firebase public certificates (${resp.status})`);
+  }
+  const certs = await resp.json();
+  const cacheControl = String(resp.headers.get('cache-control') || '');
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const ttlMs = maxAgeMatch ? Number(maxAgeMatch[1]) * 1000 : 3600 * 1000;
+  cachedFirebaseCerts = { certs, expiresAt: now + Math.max(ttlMs, 60 * 1000) };
+  return certs;
+}
+
+async function verifyFirebaseIdToken(idToken) {
+  if (!idToken || typeof idToken !== 'string') return null;
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, payloadB64, sigB64] = parts;
+
+  let header;
+  let payload;
+  try {
+    header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8'));
+    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+
+  if (!header || header.alg !== 'RS256' || typeof header.kid !== 'string' || !header.kid) {
+    return null;
+  }
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    !payload ||
+    payload.aud !== FIREBASE_PROJECT_ID ||
+    payload.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}` ||
+    typeof payload.sub !== 'string' ||
+    !payload.sub ||
+    payload.sub.length > 128 ||
+    typeof payload.exp !== 'number' ||
+    payload.exp <= nowSec ||
+    typeof payload.iat !== 'number' ||
+    payload.iat > nowSec + 300 ||
+    payload.email_verified !== true ||
+    typeof payload.email !== 'string'
+  ) {
+    return null;
+  }
+
+  let certs = await getFirebasePublicCerts(false);
+  let certPem = certs && certs[header.kid];
+  if (!certPem) {
+    certs = await getFirebasePublicCerts(true);
+    certPem = certs && certs[header.kid];
+  }
+  if (!certPem) return null;
+
+  const verifier = crypto.createVerify('RSA-SHA256');
+  verifier.update(`${headerB64}.${payloadB64}`);
+  verifier.end();
+  const isSigValid = verifier.verify(certPem, Buffer.from(sigB64, 'base64url'));
+  if (!isSigValid) return null;
+
+  return {
+    uid: payload.sub,
+    email: payload.email.trim().toLowerCase()
+  };
+}
+
 function signAdminToken(email) {
   const payload = Buffer.from(
     JSON.stringify({ role: 'admin', email, exp: Date.now() + 1000 * 60 * 60 * 12 })
@@ -1064,26 +1151,10 @@ app.get(['/videos', '/videos/', '/videos.html'], (req, res) => {
   res.type('html').send(renderDataHubVariant('videos'));
 });
 
-// Team auth verification (authorized email only)
-app.post('/api/admin-auth', (req, res) => {
+// Team auth verification (Google Sign-In via Firebase ID Token)
+app.post('/api/admin-auth', async (req, res) => {
   const clientIp = getClientIp(req);
-  const { email, website_hp } = req.body || {};
-
-  if (website_hp && String(website_hp).trim().length > 0) {
-    recordSecurityEvent({
-      ip: clientIp,
-      target: '/api/admin-auth (Team Sign-In Honeypot)',
-      method: 'POST',
-      category: 'Bot Honeypot Field',
-      outcome: 'Blocked (Unsuccessful)',
-      succeeded: false,
-      userAgent: req.headers['user-agent'] || '',
-      detail: 'Hidden bot trap field filled on Team sign-in form',
-      shouldBlock: true,
-      blockReason: 'Bot honeypot triggered on Team sign-in'
-    });
-    return res.status(400).json({ ok: false, isAdmin: false, error: 'Verification failed.' });
-  }
+  const { idToken } = req.body || {};
 
   const nowMs = Date.now();
   const attemptState = failedAuthAttempts.get(clientIp);
@@ -1095,23 +1166,20 @@ app.post('/api/admin-auth', (req, res) => {
     });
   }
 
-  if (hasHackingScript(email)) {
-    recordSecurityEvent({
-      ip: clientIp,
-      target: '/api/admin-auth (Team Sign-In)',
-      method: 'POST',
-      category: 'Form Exploit Payload',
-      outcome: 'Blocked (Unsuccessful)',
-      succeeded: false,
-      userAgent: req.headers['user-agent'] || '',
-      detail: 'Script/markup injection attempted in Team sign-in email',
-      shouldBlock: true,
-      blockReason: 'Exploit payload in Team sign-in'
+  let verifiedUser = null;
+  try {
+    verifiedUser = await verifyFirebaseIdToken(idToken);
+  } catch (err) {
+    console.error('Firebase ID token verification error:', err);
+    return res.status(503).json({
+      ok: false,
+      isAdmin: false,
+      error: 'Unable to verify Google Sign-In right now. Please try again.'
     });
-    return res.status(400).json({ ok: false, isAdmin: false, error: 'Unsupported characters detected in email.' });
   }
 
-  if (!verifyAdminCredentials(email)) {
+  if (!verifiedUser || !verifyAdminCredentials(verifiedUser.email)) {
+    const attemptedEmail = verifiedUser ? verifiedUser.email : 'unverified-token';
     const prev =
       attemptState && nowMs - attemptState.windowStart < AUTH_WINDOW_MS
         ? attemptState
@@ -1122,28 +1190,32 @@ app.post('/api/admin-auth', (req, res) => {
     const exceededBruteForce = prev.count >= AUTH_MAX_FAILURES;
     recordSecurityEvent({
       ip: clientIp,
-      target: '/api/admin-auth (Team Sign-In)',
+      target: '/api/admin-auth (Google Sign-In)',
       method: 'POST',
       category: exceededBruteForce ? 'Auth Brute-Force' : 'Failed Team Sign-In',
       outcome: exceededBruteForce ? 'Blocked (Unsuccessful)' : 'Denied (Unsuccessful)',
       succeeded: false,
       userAgent: req.headers['user-agent'] || '',
-      detail: `Failed Team login attempt #${prev.count} (email: ${String(email || '').slice(0, 80)})`,
+      detail: `Unauthorized Google Sign-In attempt #${prev.count} (${String(attemptedEmail).slice(0, 80)})`,
       shouldBlock: exceededBruteForce,
       blockReason: exceededBruteForce ? `Brute-force Team sign-in (${prev.count} failed attempts)` : ''
     });
 
-    return res.status(exceededBruteForce ? 429 : 401).json({
+    const msg = exceededBruteForce
+      ? 'Too many failed sign-in attempts. Your IP has been temporarily restricted.'
+      : verifiedUser
+        ? `The Google account (${verifiedUser.email}) is not authorized for Team Workspace.`
+        : 'Valid Google Sign-In verification is required.';
+
+    return res.status(exceededBruteForce ? 429 : verifiedUser ? 403 : 401).json({
       ok: false,
       isAdmin: false,
-      error: exceededBruteForce
-        ? 'Too many failed sign-in attempts. Your IP has been temporarily restricted.'
-        : 'Unauthorized team email address.'
+      error: msg
     });
   }
 
   failedAuthAttempts.delete(clientIp);
-  const token = signAdminToken(String(email || '').trim().toLowerCase());
+  const token = signAdminToken(verifiedUser.email);
   const proto = String(req.headers['x-forwarded-proto'] || '')
     .split(',')[0]
     .trim()
@@ -1154,7 +1226,7 @@ app.post('/api/admin-auth', (req, res) => {
     : 'HttpOnly; SameSite=Lax; Path=/; Max-Age=43200';
   res.setHeader('Set-Cookie', `obitech_admin_session=${token}; ${cookieFlags}`);
   res.setHeader('Cache-Control', 'no-store');
-  return res.json({ ok: true, isAdmin: true, token, redirect: '/team-workspace' });
+  return res.json({ ok: true, isAdmin: true, email: verifiedUser.email, token, redirect: '/team-workspace' });
 });
 
 app.get('/api/admin-session', (req, res) => {

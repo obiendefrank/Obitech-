@@ -89,11 +89,12 @@ export function describeAuthError(err) {
   }
 }
 
-export async function connectGoogleAuth(prewarmed) {
+export async function connectGoogleAuth(prewarmed, options) {
   const ctx = prewarmed || (await initFirebase());
   const { auth, db, googleProvider } = ctx;
+  const forcePopup = Boolean(options && options.forcePopup);
 
-  if (auth.currentUser) {
+  if (auth.currentUser && !forcePopup) {
     return { ok: true, auth, db, user: auth.currentUser };
   }
 
@@ -101,7 +102,7 @@ export async function connectGoogleAuth(prewarmed) {
     return {
       ok: false,
       code: 'auth/network-request-failed',
-      message: 'Your browser is offline. Reconnect to the internet and try Connect Cloud Sync again.'
+      message: 'Your browser is offline. Reconnect to the internet and try Google Sign-In again.'
     };
   }
 

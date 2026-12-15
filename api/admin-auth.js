@@ -1,7 +1,25 @@
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 const SALT = 'obitech_salt_2026_v1';
 const DEFAULT_EMAIL_HASH = 'd8c45ebcb5bc784b35fdf64c617f74eb92970795b1adb7d53722aad28d378a4b';
+const FIREBASE_CERTS_URL =
+  'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+
+const FIREBASE_PROJECT_ID = (() => {
+  if (process.env.FIREBASE_PROJECT_ID) return process.env.FIREBASE_PROJECT_ID.trim();
+  try {
+    const cfgPath = path.join(__dirname, '..', 'firebase-applet-config.json');
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    if (cfg && cfg.projectId) return String(cfg.projectId).trim();
+  } catch {
+    // Fallback to configured project ID
+  }
+  return 'extreme-abacus-df38q';
+})();
+
+let cachedFirebaseCerts = { certs: null, expiresAt: 0 };
 
 function safeHashMatch(input, targetHashHex) {
   const derived = crypto.scryptSync(String(input || ''), SALT, 32);
@@ -39,23 +57,122 @@ function signAdminToken(email) {
   return `${payload}.${sig}`;
 }
 
-module.exports = (req, res) => {
+async function getFirebasePublicCerts(forceRefresh) {
+  const now = Date.now();
+  if (!forceRefresh && cachedFirebaseCerts.certs && now < cachedFirebaseCerts.expiresAt) {
+    return cachedFirebaseCerts.certs;
+  }
+  const resp = await fetch(FIREBASE_CERTS_URL);
+  if (!resp.ok) {
+    throw new Error(`Unable to fetch Firebase public certificates (${resp.status})`);
+  }
+  const certs = await resp.json();
+  const cacheControl = String(resp.headers.get('cache-control') || '');
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const ttlMs = maxAgeMatch ? Number(maxAgeMatch[1]) * 1000 : 3600 * 1000;
+  cachedFirebaseCerts = { certs, expiresAt: now + Math.max(ttlMs, 60 * 1000) };
+  return certs;
+}
+
+async function verifyFirebaseIdToken(idToken) {
+  if (!idToken || typeof idToken !== 'string') return null;
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, payloadB64, sigB64] = parts;
+
+  let header;
+  let payload;
+  try {
+    header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8'));
+    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+
+  if (!header || header.alg !== 'RS256' || typeof header.kid !== 'string' || !header.kid) {
+    return null;
+  }
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    !payload ||
+    payload.aud !== FIREBASE_PROJECT_ID ||
+    payload.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}` ||
+    typeof payload.sub !== 'string' ||
+    !payload.sub ||
+    payload.sub.length > 128 ||
+    typeof payload.exp !== 'number' ||
+    payload.exp <= nowSec ||
+    typeof payload.iat !== 'number' ||
+    payload.iat > nowSec + 300 ||
+    payload.email_verified !== true ||
+    typeof payload.email !== 'string'
+  ) {
+    return null;
+  }
+
+  let certs = await getFirebasePublicCerts(false);
+  let certPem = certs && certs[header.kid];
+  if (!certPem) {
+    certs = await getFirebasePublicCerts(true);
+    certPem = certs && certs[header.kid];
+  }
+  if (!certPem) return null;
+
+  const verifier = crypto.createVerify('RSA-SHA256');
+  verifier.update(`${headerB64}.${payloadB64}`);
+  verifier.end();
+  const isSigValid = verifier.verify(certPem, Buffer.from(sigB64, 'base64url'));
+  if (!isSigValid) return null;
+
+  return {
+    uid: payload.sub,
+    email: payload.email.trim().toLowerCase()
+  };
+}
+
+module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
 
-  const { email, website_hp } = req.body || {};
-  if (website_hp && String(website_hp).trim().length > 0) {
-    res.status(400).json({ ok: false, isAdmin: false, error: 'Verification failed.' });
-    return;
+  let body = req.body || {};
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      body = {};
+    }
   }
-  if (!verifyAdminCredentials(email)) {
-    res.status(401).json({ ok: false, isAdmin: false, error: 'Unauthorized team email address.' });
+
+  const { idToken } = body;
+  let verifiedUser = null;
+  try {
+    verifiedUser = await verifyFirebaseIdToken(idToken);
+  } catch {
+    res.status(503).json({
+      ok: false,
+      isAdmin: false,
+      error: 'Unable to verify Google Sign-In right now. Please try again.'
+    });
     return;
   }
 
-  const token = signAdminToken(String(email || '').trim().toLowerCase());
+  if (!verifiedUser) {
+    res.status(401).json({ ok: false, isAdmin: false, error: 'Valid Google Sign-In verification is required.' });
+    return;
+  }
+
+  if (!verifyAdminCredentials(verifiedUser.email)) {
+    res.status(403).json({
+      ok: false,
+      isAdmin: false,
+      error: `The Google account (${verifiedUser.email}) is not authorized for Team Workspace.`
+    });
+    return;
+  }
+
+  const token = signAdminToken(verifiedUser.email);
   const proto = String((req.headers && req.headers['x-forwarded-proto']) || '')
     .split(',')[0]
     .trim()
@@ -69,6 +186,7 @@ module.exports = (req, res) => {
   res.status(200).json({
     ok: true,
     isAdmin: true,
+    email: verifiedUser.email,
     token,
     redirect: '/team-workspace'
   });

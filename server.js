@@ -224,6 +224,48 @@ async function verifyFirebaseIdToken(idToken) {
   };
 }
 
+function getAuthorizedTeamEmail() {
+  return (process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.trim().toLowerCase()) || 'team@obitech-hub';
+}
+
+function getPasscodeStatus() {
+  const envPasscode = String(process.env.TEAM_PASSCODE || '');
+  if (envPasscode.length > 0) {
+    return { configured: true, source: 'env', setupRequired: false };
+  }
+  const data = readHubData();
+  if (typeof data.teamPasscodeHash === 'string' && /^[0-9a-f]{32}:[0-9a-f]{128}$/.test(data.teamPasscodeHash)) {
+    return { configured: true, source: 'claimed', setupRequired: false };
+  }
+  return { configured: false, source: 'none', setupRequired: true };
+}
+
+function timingSafeStringEqual(a, b) {
+  const bufA = crypto.createHash('sha256').update(String(a || '')).digest();
+  const bufB = crypto.createHash('sha256').update(String(b || '')).digest();
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function verifyTeamPasscode(inputPasscode) {
+  const candidate = String(inputPasscode || '');
+  if (!candidate) return false;
+
+  const envPasscode = String(process.env.TEAM_PASSCODE || '');
+  if (envPasscode.length > 0) {
+    return timingSafeStringEqual(candidate, envPasscode);
+  }
+
+  const data = readHubData();
+  if (typeof data.teamPasscodeHash !== 'string' || !data.teamPasscodeHash.includes(':')) {
+    return false;
+  }
+  const [salt, expectedHex] = data.teamPasscodeHash.split(':');
+  if (!salt || !expectedHex) return false;
+  const derived = crypto.scryptSync(candidate, salt, 64);
+  const expected = Buffer.from(expectedHex, 'hex');
+  return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+}
+
 function signAdminToken(email) {
   const payload = Buffer.from(
     JSON.stringify({ role: 'admin', email, exp: Date.now() + 1000 * 60 * 60 * 12 })
@@ -560,6 +602,7 @@ function readHubData() {
     : DEFAULT_SERVICES.filter((s) => !deletedSet.has(s.id)).map((s) => ({ ...s }));
 
   return {
+    teamPasscodeHash: typeof raw.teamPasscodeHash === 'string' ? raw.teamPasscodeHash : '',
     certificates: Array.isArray(raw.certificates) ? raw.certificates : [],
     newsItems: Array.isArray(raw.newsItems) ? raw.newsItems : [],
     mediaResources: Array.isArray(raw.mediaResources) ? raw.mediaResources : [],
@@ -1151,10 +1194,91 @@ app.get(['/videos', '/videos/', '/videos.html'], (req, res) => {
   res.type('html').send(renderDataHubVariant('videos'));
 });
 
-// Team auth verification (Google Sign-In via Firebase ID Token)
+// One-time Team Passcode setup when TEAM_PASSCODE env var is not configured
+app.post('/api/admin-setup', (req, res) => {
+  const clientIp = getClientIp(req);
+  const { passcode, confirmPasscode, website_hp } = req.body || {};
+
+  if (website_hp && String(website_hp).trim().length > 0) {
+    recordSecurityEvent({
+      ip: clientIp,
+      target: '/api/admin-setup (Honeypot)',
+      method: 'POST',
+      category: 'Bot Honeypot Field',
+      outcome: 'Blocked (Unsuccessful)',
+      succeeded: false,
+      userAgent: req.headers['user-agent'] || '',
+      detail: 'Hidden bot trap field filled on Team passcode setup',
+      shouldBlock: true,
+      blockReason: 'Bot honeypot triggered on Team setup'
+    });
+    return res.status(400).json({ ok: false, error: 'Verification failed.' });
+  }
+
+  const status = getPasscodeStatus();
+  if (!status.setupRequired) {
+    return res.status(409).json({
+      ok: false,
+      error: 'Team passcode is already configured. Please sign in with your passcode.'
+    });
+  }
+
+  const rawPasscode = String(passcode || '');
+  const rawConfirm = String(confirmPasscode || '');
+  if (rawPasscode.length < 6 || rawPasscode.length > 128) {
+    return res.status(400).json({ ok: false, error: 'Passcode must be between 6 and 128 characters.' });
+  }
+  if (rawPasscode !== rawConfirm) {
+    return res.status(400).json({ ok: false, error: 'Passcodes do not match.' });
+  }
+  if (hasHackingScript(rawPasscode)) {
+    return res.status(400).json({ ok: false, error: 'Unsupported characters in passcode.' });
+  }
+
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hashHex = crypto.scryptSync(rawPasscode, salt, 64).toString('hex');
+  const data = readHubData();
+  if (typeof data.teamPasscodeHash === 'string' && data.teamPasscodeHash.length > 0) {
+    return res.status(409).json({ ok: false, error: 'Team passcode is already configured.' });
+  }
+  data.teamPasscodeHash = `${salt}:${hashHex}`;
+  writeHubData(data);
+
+  const adminEmail = getAuthorizedTeamEmail();
+  const token = signAdminToken(adminEmail);
+  const proto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const isHttps = Boolean(req.secure || proto === 'https');
+  const cookieFlags = isHttps
+    ? 'HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=43200'
+    : 'HttpOnly; SameSite=Lax; Path=/; Max-Age=43200';
+  res.setHeader('Set-Cookie', `obitech_admin_session=${token}; ${cookieFlags}`);
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ ok: true, isAdmin: true, email: adminEmail, token, redirect: '/team-workspace' });
+});
+
+// Team auth verification (Team Passcode or verified Google Firebase ID Token)
 app.post('/api/admin-auth', async (req, res) => {
   const clientIp = getClientIp(req);
-  const { idToken } = req.body || {};
+  const { passcode, idToken, website_hp } = req.body || {};
+
+  if (website_hp && String(website_hp).trim().length > 0) {
+    recordSecurityEvent({
+      ip: clientIp,
+      target: '/api/admin-auth (Honeypot)',
+      method: 'POST',
+      category: 'Bot Honeypot Field',
+      outcome: 'Blocked (Unsuccessful)',
+      succeeded: false,
+      userAgent: req.headers['user-agent'] || '',
+      detail: 'Hidden bot trap field filled on Team sign-in form',
+      shouldBlock: true,
+      blockReason: 'Bot honeypot triggered on Team sign-in'
+    });
+    return res.status(400).json({ ok: false, isAdmin: false, error: 'Verification failed.' });
+  }
 
   const nowMs = Date.now();
   const attemptState = failedAuthAttempts.get(clientIp);
@@ -1166,20 +1290,38 @@ app.post('/api/admin-auth', async (req, res) => {
     });
   }
 
-  let verifiedUser = null;
-  try {
-    verifiedUser = await verifyFirebaseIdToken(idToken);
-  } catch (err) {
-    console.error('Firebase ID token verification error:', err);
-    return res.status(503).json({
-      ok: false,
-      isAdmin: false,
-      error: 'Unable to verify Google Sign-In right now. Please try again.'
-    });
+  let authenticatedEmail = '';
+
+  if (typeof passcode === 'string' && passcode.length > 0) {
+    const status = getPasscodeStatus();
+    if (status.setupRequired) {
+      return res.status(409).json({
+        ok: false,
+        isAdmin: false,
+        setupRequired: true,
+        error: 'Team passcode has not been set yet. Create your Team Passcode first.'
+      });
+    }
+    if (verifyTeamPasscode(passcode)) {
+      authenticatedEmail = getAuthorizedTeamEmail();
+    }
+  } else if (typeof idToken === 'string' && idToken.length > 0) {
+    try {
+      const verifiedUser = await verifyFirebaseIdToken(idToken);
+      if (verifiedUser && verifyAdminCredentials(verifiedUser.email)) {
+        authenticatedEmail = verifiedUser.email;
+      }
+    } catch (err) {
+      console.error('Firebase ID token verification error:', err);
+      return res.status(503).json({
+        ok: false,
+        isAdmin: false,
+        error: 'Unable to verify Google Sign-In right now. Please sign in with your Team Passcode.'
+      });
+    }
   }
 
-  if (!verifiedUser || !verifyAdminCredentials(verifiedUser.email)) {
-    const attemptedEmail = verifiedUser ? verifiedUser.email : 'unverified-token';
+  if (!authenticatedEmail) {
     const prev =
       attemptState && nowMs - attemptState.windowStart < AUTH_WINDOW_MS
         ? attemptState
@@ -1190,32 +1332,28 @@ app.post('/api/admin-auth', async (req, res) => {
     const exceededBruteForce = prev.count >= AUTH_MAX_FAILURES;
     recordSecurityEvent({
       ip: clientIp,
-      target: '/api/admin-auth (Google Sign-In)',
+      target: '/api/admin-auth (Team Sign-In)',
       method: 'POST',
       category: exceededBruteForce ? 'Auth Brute-Force' : 'Failed Team Sign-In',
       outcome: exceededBruteForce ? 'Blocked (Unsuccessful)' : 'Denied (Unsuccessful)',
       succeeded: false,
       userAgent: req.headers['user-agent'] || '',
-      detail: `Unauthorized Google Sign-In attempt #${prev.count} (${String(attemptedEmail).slice(0, 80)})`,
+      detail: `Failed Team sign-in attempt #${prev.count}`,
       shouldBlock: exceededBruteForce,
       blockReason: exceededBruteForce ? `Brute-force Team sign-in (${prev.count} failed attempts)` : ''
     });
 
-    const msg = exceededBruteForce
-      ? 'Too many failed sign-in attempts. Your IP has been temporarily restricted.'
-      : verifiedUser
-        ? `The Google account (${verifiedUser.email}) is not authorized for Team Workspace.`
-        : 'Valid Google Sign-In verification is required.';
-
-    return res.status(exceededBruteForce ? 429 : verifiedUser ? 403 : 401).json({
+    return res.status(exceededBruteForce ? 429 : 401).json({
       ok: false,
       isAdmin: false,
-      error: msg
+      error: exceededBruteForce
+        ? 'Too many failed sign-in attempts. Your IP has been temporarily restricted.'
+        : 'Incorrect team passcode.'
     });
   }
 
   failedAuthAttempts.delete(clientIp);
-  const token = signAdminToken(verifiedUser.email);
+  const token = signAdminToken(authenticatedEmail);
   const proto = String(req.headers['x-forwarded-proto'] || '')
     .split(',')[0]
     .trim()
@@ -1226,7 +1364,7 @@ app.post('/api/admin-auth', async (req, res) => {
     : 'HttpOnly; SameSite=Lax; Path=/; Max-Age=43200';
   res.setHeader('Set-Cookie', `obitech_admin_session=${token}; ${cookieFlags}`);
   res.setHeader('Cache-Control', 'no-store');
-  return res.json({ ok: true, isAdmin: true, email: verifiedUser.email, token, redirect: '/team-workspace' });
+  return res.json({ ok: true, isAdmin: true, email: authenticatedEmail, token, redirect: '/team-workspace' });
 });
 
 app.get('/api/admin-session', (req, res) => {
@@ -1235,10 +1373,11 @@ app.get('/api/admin-session', (req, res) => {
   const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   const cookies = parseCookies(req);
   const session = verifyAdminToken(bearerToken) || verifyAdminToken(cookies.obitech_admin_session || '');
+  const status = getPasscodeStatus();
   if (!session) {
-    return res.json({ authenticated: false });
+    return res.json({ authenticated: false, setupRequired: status.setupRequired });
   }
-  return res.json({ authenticated: true, email: session.email });
+  return res.json({ authenticated: true, email: session.email, setupRequired: status.setupRequired });
 });
 
 app.post('/api/admin-logout', (req, res) => {

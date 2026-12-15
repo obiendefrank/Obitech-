@@ -38,6 +38,16 @@ function verifyAdminCredentials(email) {
     : safeHashMatch(normalizedEmail, DEFAULT_EMAIL_HASH);
 }
 
+function getAuthorizedTeamEmail() {
+  return (process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.trim().toLowerCase()) || 'team@obitech-hub';
+}
+
+function timingSafeStringEqual(a, b) {
+  const bufA = crypto.createHash('sha256').update(String(a || '')).digest();
+  const bufB = crypto.createHash('sha256').update(String(b || '')).digest();
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 function getSessionSecret() {
   if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
   if (!global.__OBITECH_SESSION_SECRET__) {
@@ -145,34 +155,50 @@ module.exports = async (req, res) => {
     }
   }
 
-  const { idToken } = body;
-  let verifiedUser = null;
-  try {
-    verifiedUser = await verifyFirebaseIdToken(idToken);
-  } catch {
-    res.status(503).json({
-      ok: false,
-      isAdmin: false,
-      error: 'Unable to verify Google Sign-In right now. Please try again.'
-    });
+  const { passcode, idToken, website_hp } = body;
+  if (website_hp && String(website_hp).trim().length > 0) {
+    res.status(400).json({ ok: false, isAdmin: false, error: 'Verification failed.' });
     return;
   }
 
-  if (!verifiedUser) {
-    res.status(401).json({ ok: false, isAdmin: false, error: 'Valid Google Sign-In verification is required.' });
+  let authenticatedEmail = '';
+
+  if (typeof passcode === 'string' && passcode.length > 0) {
+    const envPasscode = String(process.env.TEAM_PASSCODE || '');
+    if (!envPasscode) {
+      res.status(503).json({
+        ok: false,
+        isAdmin: false,
+        envConfigRequired: true,
+        error: 'TEAM_PASSCODE is not configured in Vercel Environment Variables. Add TEAM_PASSCODE in Vercel Project Settings -> Environment Variables and redeploy.'
+      });
+      return;
+    }
+    if (timingSafeStringEqual(passcode, envPasscode)) {
+      authenticatedEmail = getAuthorizedTeamEmail();
+    }
+  } else if (typeof idToken === 'string' && idToken.length > 0) {
+    try {
+      const verifiedUser = await verifyFirebaseIdToken(idToken);
+      if (verifiedUser && verifyAdminCredentials(verifiedUser.email)) {
+        authenticatedEmail = verifiedUser.email;
+      }
+    } catch {
+      res.status(503).json({
+        ok: false,
+        isAdmin: false,
+        error: 'Unable to verify Google Sign-In right now. Please sign in with your Team Passcode.'
+      });
+      return;
+    }
+  }
+
+  if (!authenticatedEmail) {
+    res.status(401).json({ ok: false, isAdmin: false, error: 'Incorrect team passcode.' });
     return;
   }
 
-  if (!verifyAdminCredentials(verifiedUser.email)) {
-    res.status(403).json({
-      ok: false,
-      isAdmin: false,
-      error: `The Google account (${verifiedUser.email}) is not authorized for Team Workspace.`
-    });
-    return;
-  }
-
-  const token = signAdminToken(verifiedUser.email);
+  const token = signAdminToken(authenticatedEmail);
   const proto = String((req.headers && req.headers['x-forwarded-proto']) || '')
     .split(',')[0]
     .trim()
@@ -186,7 +212,7 @@ module.exports = async (req, res) => {
   res.status(200).json({
     ok: true,
     isAdmin: true,
-    email: verifiedUser.email,
+    email: authenticatedEmail,
     token,
     redirect: '/team-workspace'
   });

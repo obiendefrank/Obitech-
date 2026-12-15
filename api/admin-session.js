@@ -34,14 +34,16 @@ module.exports = (req, res) => {
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   const token = bearer || parseCookies(req).obitech_admin_session || '';
 
+  const envConfigRequired = !process.env.TEAM_PASSCODE;
+
   if (!token || !token.includes('.')) {
-    res.status(200).json({ authenticated: false });
+    res.status(200).json({ authenticated: false, setupRequired: false, envConfigRequired });
     return;
   }
 
   const parts = token.split('.');
   if (parts.length !== 2) {
-    res.status(200).json({ authenticated: false });
+    res.status(200).json({ authenticated: false, setupRequired: false, envConfigRequired });
     return;
   }
 
@@ -50,18 +52,18 @@ module.exports = (req, res) => {
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-    res.status(200).json({ authenticated: false });
+    res.status(200).json({ authenticated: false, setupRequired: false, envConfigRequired });
     return;
   }
 
   try {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (!parsed || parsed.role !== 'admin' || parsed.exp < Date.now()) {
-      res.status(200).json({ authenticated: false });
+      res.status(200).json({ authenticated: false, setupRequired: false, envConfigRequired });
       return;
     }
-    res.status(200).json({ authenticated: true, email: parsed.email });
+    res.status(200).json({ authenticated: true, email: parsed.email, setupRequired: false, envConfigRequired });
   } catch {
-    res.status(200).json({ authenticated: false });
+    res.status(200).json({ authenticated: false, setupRequired: false, envConfigRequired });
   }
 };

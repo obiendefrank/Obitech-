@@ -119,22 +119,42 @@
       '    </div>',
       '    <div>',
       '      <h3 id="team-modal-title">Team Member Sign In</h3>',
-      '      <p>Sign in with your authorized Google account to open the Team Workspace.</p>',
+      '      <p id="team-modal-subtitle">Enter your Team Passcode to open the Team Workspace.</p>',
       '    </div>',
       '  </div>',
       '  <div id="team-modal-alert" class="auth-alert" role="alert"><span class="alert-text"></span></div>',
-      '  <div class="auth-form">',
-      '    <button type="button" id="team-google-signin-btn" class="auth-google-btn">',
-      '      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">',
-      '        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"></path>',
-      '        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"></path>',
-      '        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"></path>',
-      '        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"></path>',
+      '  <form id="team-signin-form" class="auth-form" novalidate>',
+      '    <div class="obi-hp-field" aria-hidden="true">',
+      '      <label for="team-website-hp">Website</label>',
+      '      <input type="text" id="team-website-hp" name="website_hp" tabindex="-1" autocomplete="off">',
+      '    </div>',
+      '    <div class="auth-field-group">',
+      '      <label for="team-signin-passcode" id="team-passcode-label" class="auth-field-label">Team Passcode</label>',
+      '      <div class="auth-pwd-wrap">',
+      '        <input type="password" id="team-signin-passcode" placeholder="Enter your team passcode" autocomplete="current-password" required>',
+      '        <button type="button" id="team-pwd-toggle" class="auth-pwd-toggle" aria-label="Show passcode">',
+      '          <svg class="icon-eye" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+      '            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>',
+      '            <circle cx="12" cy="12" r="3"></circle>',
+      '          </svg>',
+      '          <svg class="icon-eye-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+      '            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>',
+      '            <line x1="1" y1="1" x2="23" y2="23"></line>',
+      '          </svg>',
+      '        </button>',
+      '      </div>',
+      '    </div>',
+      '    <div id="team-confirm-group" class="auth-field-group" style="display: none;">',
+      '      <label for="team-signin-confirm" class="auth-field-label">Confirm Team Passcode</label>',
+      '      <input type="password" id="team-signin-confirm" placeholder="Re-enter new team passcode (min 6 chars)" autocomplete="new-password">',
+      '    </div>',
+      '    <button type="submit" id="team-signin-submit" class="auth-submit-btn">',
+      '      <svg class="btn-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">',
+      '        <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>',
       '      </svg>',
-      '      <span id="team-google-signin-label">Continue with Google</span>',
+      '      <span id="team-submit-label">Sign In to Team Workspace</span>',
       '    </button>',
-      '    <p style="margin: 12px 0 0; font-size: 12px; color: #64748b; text-align: center;">Only the authorized OBITECH-HUB Google account can access the Team Workspace.</p>',
-      '  </div>',
+      '  </form>',
       '</div>'
     ].join('\n');
 
@@ -147,21 +167,20 @@
     if (!triggers.length) return;
     const modal = ensureTeamSignInModal();
     const closeBtn = document.getElementById('team-modal-close');
+    const modalTitle = document.getElementById('team-modal-title');
+    const modalSubtitle = document.getElementById('team-modal-subtitle');
     const alertBox = document.getElementById('team-modal-alert');
-    const googleBtn = document.getElementById('team-google-signin-btn');
-    const googleLabel = document.getElementById('team-google-signin-label');
+    const form = document.getElementById('team-signin-form');
+    const passcodeLabel = document.getElementById('team-passcode-label');
+    const passcodeInput = document.getElementById('team-signin-passcode');
+    const pwdToggle = document.getElementById('team-pwd-toggle');
+    const confirmGroup = document.getElementById('team-confirm-group');
+    const confirmInput = document.getElementById('team-signin-confirm');
+    const submitBtn = document.getElementById('team-signin-submit');
+    const submitLabel = document.getElementById('team-submit-label');
+    const hpInput = document.getElementById('team-website-hp');
 
-    let prewarmed = null;
-    const prewarmPromise = import('/assets/js/firebase-client.js')
-      .then(function (fb) {
-        return fb.initFirebase().then(function (ctx) {
-          prewarmed = { fb: fb, ctx: ctx };
-          return prewarmed;
-        });
-      })
-      .catch(function () {
-        return null;
-      });
+    let isSetupMode = false;
 
     function showTeamAlert(msg, isError) {
       if (!alertBox) return;
@@ -176,6 +195,74 @@
       alertBox.classList.remove('is-visible', 'is-error', 'is-success');
     }
 
+    function applyModalMode(setupRequired, envConfigRequired) {
+      isSetupMode = Boolean(setupRequired);
+      if (isSetupMode) {
+        if (modalTitle) modalTitle.textContent = 'Set Up Team Passcode';
+        if (modalSubtitle) modalSubtitle.textContent = 'Create a secure Team Passcode (at least 6 characters) to protect the Team Workspace.';
+        if (passcodeLabel) passcodeLabel.textContent = 'New Team Passcode';
+        if (passcodeInput) {
+          passcodeInput.placeholder = 'Create team passcode (min 6 characters)';
+          passcodeInput.setAttribute('autocomplete', 'new-password');
+        }
+        if (confirmGroup) confirmGroup.style.display = 'block';
+        if (confirmInput) confirmInput.required = true;
+        if (submitLabel) submitLabel.textContent = 'Save Passcode & Open Workspace';
+      } else {
+        if (modalTitle) modalTitle.textContent = 'Team Member Sign In';
+        if (modalSubtitle) modalSubtitle.textContent = 'Enter your Team Passcode to open the Team Workspace.';
+        if (passcodeLabel) passcodeLabel.textContent = 'Team Passcode';
+        if (passcodeInput) {
+          passcodeInput.placeholder = 'Enter your team passcode';
+          passcodeInput.setAttribute('autocomplete', 'current-password');
+        }
+        if (confirmGroup) confirmGroup.style.display = 'none';
+        if (confirmInput) {
+          confirmInput.required = false;
+          confirmInput.value = '';
+        }
+        if (submitLabel) submitLabel.textContent = 'Sign In to Team Workspace';
+      }
+      if (envConfigRequired) {
+        showTeamAlert('Add TEAM_PASSCODE in your Vercel Project Settings -> Environment Variables and redeploy to enable passcode sign-in.', true);
+      }
+    }
+
+    async function refreshModalSessionState() {
+      try {
+        const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+        try {
+          const existingToken = sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
+          if (existingToken) headers.Authorization = 'Bearer ' + existingToken;
+        } catch {
+          // Ignore storage restrictions
+        }
+        const resp = await fetch('/api/admin-session', {
+          headers: headers,
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
+        if (!resp.ok) return;
+        const data = await resp.json().catch(function () { return null; });
+        if (!data) return;
+        if (data.authenticated) {
+          showTeamAlert('Active Team session detected! Opening Team Workspace...', false);
+          let token = '';
+          try {
+            token = sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
+          } catch {
+            token = '';
+          }
+          const targetUrl = token ? '/team-workspace#team_auth=' + encodeURIComponent(token) : '/team-workspace';
+          window.location.assign(targetUrl);
+          return;
+        }
+        applyModalMode(Boolean(data.setupRequired), Boolean(data.envConfigRequired));
+      } catch {
+        // Keep standard passcode sign-in form
+      }
+    }
+
     function openTeamModal() {
       clearTeamAlert();
       const trigger = document.querySelector('.menu-trigger.active');
@@ -186,7 +273,8 @@
       }
       modal.classList.add('is-open');
       modal.setAttribute('aria-hidden', 'false');
-      if (googleBtn) googleBtn.focus();
+      if (passcodeInput) passcodeInput.focus();
+      refreshModalSessionState();
     }
 
     function closeTeamModal() {
@@ -206,46 +294,84 @@
       if (e.target === modal) closeTeamModal();
     });
 
-    if (googleBtn) {
-      googleBtn.addEventListener('click', async function () {
+    if (pwdToggle && passcodeInput) {
+      pwdToggle.addEventListener('click', function () {
+        const isPwd = passcodeInput.type === 'password';
+        passcodeInput.type = isPwd ? 'text' : 'password';
+        pwdToggle.classList.toggle('is-visible', isPwd);
+      });
+    }
+
+    if (form) {
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
         clearTeamAlert();
-        googleBtn.disabled = true;
-        if (googleLabel) googleLabel.textContent = 'Signing in with Google...';
 
-        try {
-          const ready = prewarmed || (await prewarmPromise);
-          const fb = ready && ready.fb ? ready.fb : await import('/assets/js/firebase-client.js');
-          const ctx = ready && ready.ctx ? ready.ctx : await fb.initFirebase();
-          const result = await fb.connectGoogleAuth(ctx, { forcePopup: true });
+        const websiteHp = hpInput ? hpInput.value.trim() : '';
+        if (websiteHp) {
+          if (window.ObiFormGuard && typeof window.ObiFormGuard.reportTrap === 'function') {
+            window.ObiFormGuard.reportTrap('/#team-signin-form', 'honeypot_field', 'Hidden website_hp field filled in Team Sign-In modal');
+          }
+          showTeamAlert('Verification failed.', true);
+          return;
+        }
 
-          if (!result.ok || !result.user) {
-            showTeamAlert(result.message || 'Google sign-in could not be completed.', true);
+        const passcode = String(passcodeInput ? passcodeInput.value : '');
+        const confirmPasscode = String(confirmInput ? confirmInput.value : '');
+
+        if (!passcode) {
+          showTeamAlert('Please enter your team passcode.', true);
+          return;
+        }
+
+        if (isSetupMode) {
+          if (passcode.length < 6) {
+            showTeamAlert('Passcode must be at least 6 characters long.', true);
             return;
           }
+          if (passcode !== confirmPasscode) {
+            showTeamAlert('Passcodes do not match.', true);
+            return;
+          }
+        }
 
-          const idToken = await result.user.getIdToken(true);
-          const resp = await fetch('/api/admin-auth', {
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add('is-loading');
+        }
+
+        try {
+          const endpoint = isSetupMode ? '/api/admin-setup' : '/api/admin-auth';
+          const payload = isSetupMode
+            ? { passcode: passcode, confirmPasscode: confirmPasscode, website_hp: websiteHp }
+            : { passcode: passcode, website_hp: websiteHp };
+
+          const resp = await fetch(endpoint, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'X-Requested-With': 'XMLHttpRequest'
             },
             credentials: 'same-origin',
-            body: JSON.stringify({ idToken: idToken })
-          });
-          const data = await resp.json().catch(function () {
-            return {};
+            body: JSON.stringify(payload)
           });
 
+          const rawText = await resp.text();
+          let data = {};
+          try {
+            data = rawText ? JSON.parse(rawText) : {};
+          } catch {
+            data = {};
+          }
+
+          if (data.setupRequired && !isSetupMode) {
+            applyModalMode(true, false);
+            showTeamAlert(data.error || 'Create your Team Passcode below to get started.', true);
+            return;
+          }
+
           if (!resp.ok || !data.isAdmin) {
-            if (resp.status === 403 && result.auth) {
-              try {
-                await fb.signOut(result.auth);
-              } catch {
-                // Ignore sign-out error
-              }
-            }
-            showTeamAlert(data.error || 'This Google account is not authorized for Team Workspace.', true);
+            showTeamAlert(data.error || ('Authentication failed (HTTP ' + resp.status + ').'), true);
             return;
           }
 
@@ -257,17 +383,22 @@
             }
           }
 
-          showTeamAlert('Google account verified! Redirecting to Team Workspace...', false);
+          showTeamAlert('Verified! Redirecting to Team Workspace...', false);
           const baseRedirect = data.redirect || '/team-workspace';
           const targetUrl = data.token
             ? baseRedirect + '#team_auth=' + encodeURIComponent(data.token)
             : baseRedirect;
           window.location.assign(targetUrl);
-        } catch {
-          showTeamAlert('Unable to complete Google sign-in. Please try again.', true);
+        } catch (err) {
+          showTeamAlert(
+            'Unable to reach authentication server' + (err && err.message ? ' (' + err.message + ')' : '') + '.',
+            true
+          );
         } finally {
-          googleBtn.disabled = false;
-          if (googleLabel) googleLabel.textContent = 'Continue with Google';
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('is-loading');
+          }
         }
       });
     }

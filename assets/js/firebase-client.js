@@ -82,8 +82,16 @@ export function describeAuthError(err) {
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return 'Google sign-in popup was closed before completing. Click Connect Cloud Sync to try again.';
-    case 'auth/unauthorized-domain':
-      return 'This domain (' + (typeof window !== 'undefined' ? window.location.hostname : '') + ') is not authorized in Firebase Authentication settings.';
+    case 'auth/unauthorized-domain': {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      return (
+        'Domain "' +
+        host +
+        '" is not yet authorized for Google Sign-In. Add "' +
+        host +
+        '" in Firebase Console -> Authentication -> Settings -> Authorized domains, then try again.'
+      );
+    }
     default:
       return 'Google sign-in could not be completed. Please try again.';
   }

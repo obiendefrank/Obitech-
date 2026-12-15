@@ -12,29 +12,50 @@ const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
 const DATA_STORE_PATH = path.join(UPLOADS_DIR, 'hub-data.json');
 const SITE_URL = 'https://obitech-hub.vercel.app';
 
-// Load local .env file when present without overwriting platform environment variables
-try {
-  const envPath = path.join(ROOT_DIR, '.env');
-  if (fs.existsSync(envPath)) {
-    const rawEnv = fs.readFileSync(envPath, 'utf8');
-    for (const line of rawEnv.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const eqIdx = trimmed.indexOf('=');
-      if (eqIdx > 0) {
-        const key = trimmed.slice(0, eqIdx).trim();
-        let val = trimmed.slice(eqIdx + 1).trim();
-        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-          val = val.slice(1, -1);
-        }
-        if (!(key in process.env)) {
-          process.env[key] = val;
+const PLATFORM_ENV_KEYS = new Set(Object.keys(process.env));
+
+function readDotEnvMap() {
+  const out = {};
+  try {
+    const envPath = path.join(ROOT_DIR, '.env');
+    if (fs.existsSync(envPath)) {
+      const rawEnv = fs.readFileSync(envPath, 'utf8');
+      for (const line of rawEnv.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const eqIdx = trimmed.indexOf('=');
+        if (eqIdx > 0) {
+          const key = trimmed.slice(0, eqIdx).trim();
+          let val = trimmed.slice(eqIdx + 1).trim();
+          if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+            val = val.slice(1, -1);
+          }
+          out[key] = val;
         }
       }
     }
+  } catch {
+    // Ignore .env read errors in serverless/read-only environments
   }
-} catch {
-  // Ignore .env read errors in serverless/read-only environments
+  return out;
+}
+
+function getEnvValue(key) {
+  if (PLATFORM_ENV_KEYS.has(key) && process.env[key] !== undefined && String(process.env[key]).length > 0) {
+    return String(process.env[key]);
+  }
+  const dotEnv = readDotEnvMap();
+  if (Object.prototype.hasOwnProperty.call(dotEnv, key) && String(dotEnv[key]).length > 0) {
+    return String(dotEnv[key]);
+  }
+  return process.env[key] !== undefined ? String(process.env[key]) : '';
+}
+
+// Populate process.env from .env at boot without overwriting platform environment variables
+for (const [k, v] of Object.entries(readDotEnvMap())) {
+  if (!(k in process.env)) {
+    process.env[k] = v;
+  }
 }
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -225,11 +246,21 @@ async function verifyFirebaseIdToken(idToken) {
 }
 
 function getAuthorizedTeamEmail() {
-  return (process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.trim().toLowerCase()) || 'team@obitech-hub';
+  const email = getEnvValue('ADMIN_EMAIL').trim().toLowerCase();
+  return email || 'team@obitech-hub';
+}
+
+function getConfiguredEnvPasscode() {
+  return (
+    getEnvValue('TEAM_PASSCODE') ||
+    getEnvValue('ADMIN_PASSCODE') ||
+    getEnvValue('PASSCODE') ||
+    ''
+  );
 }
 
 function getPasscodeStatus() {
-  const envPasscode = String(process.env.TEAM_PASSCODE || '');
+  const envPasscode = getConfiguredEnvPasscode();
   if (envPasscode.length > 0) {
     return { configured: true, source: 'env', setupRequired: false };
   }
@@ -250,7 +281,7 @@ function verifyTeamPasscode(inputPasscode) {
   const candidate = String(inputPasscode || '');
   if (!candidate) return false;
 
-  const envPasscode = String(process.env.TEAM_PASSCODE || '');
+  const envPasscode = getConfiguredEnvPasscode();
   if (envPasscode.length > 0) {
     return timingSafeStringEqual(candidate, envPasscode);
   }

@@ -164,7 +164,9 @@ module.exports = async (req, res) => {
   let authenticatedEmail = '';
 
   if (typeof passcode === 'string' && passcode.length > 0) {
-    const envPasscode = String(process.env.TEAM_PASSCODE || '');
+    const envPasscode = String(
+      process.env.TEAM_PASSCODE || process.env.ADMIN_PASSCODE || process.env.PASSCODE || ''
+    );
     if (!envPasscode) {
       res.status(503).json({
         ok: false,

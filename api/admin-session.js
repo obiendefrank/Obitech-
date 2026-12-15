@@ -34,7 +34,11 @@ module.exports = (req, res) => {
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   const token = bearer || parseCookies(req).obitech_admin_session || '';
 
-  const envConfigRequired = !process.env.TEAM_PASSCODE;
+  const envConfigRequired = !(
+    process.env.TEAM_PASSCODE ||
+    process.env.ADMIN_PASSCODE ||
+    process.env.PASSCODE
+  );
 
   if (!token || !token.includes('.')) {
     res.status(200).json({ authenticated: false, setupRequired: false, envConfigRequired });

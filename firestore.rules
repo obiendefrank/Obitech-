@@ -84,6 +84,23 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidService(data) {
+      return data.keys().hasAll(['title', 'category', 'costLabel', 'costValue', 'filterTag', 'summary', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['title', 'category', 'costLabel', 'costValue', 'filterTag', 'image', 'imageAlt', 'summary', 'description', 'highlights', 'ownerId', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 150
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 120
+        && data.costLabel is string && data.costLabel.size() >= 1 && data.costLabel.size() <= 60
+        && data.costValue is string && data.costValue.size() >= 1 && data.costValue.size() <= 40
+        && data.filterTag is string && data.filterTag in ['att', 'imp', 'soon']
+        && (!('image' in data) || (data.image is string && data.image.size() <= 1000))
+        && (!('imageAlt' in data) || (data.imageAlt is string && data.imageAlt.size() <= 200))
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
+        && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+        && (!('highlights' in data) || (data.highlights is list && data.highlights.size() <= 20 && (data.highlights.size() == 0 || data.highlights[0] is string)))
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
     function isValidUserAccount(data, accountId) {
       return data.keys().hasAll(['uid', 'email', 'phone', 'category', 'role', 'createdAt'])
         && data.keys().hasOnly(['uid', 'email', 'phone', 'category', 'role', 'createdAt'])
@@ -113,6 +130,23 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
       allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    // Services (publicly viewable catalog; admin managed)
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(serviceId)
+        && isValidService(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(serviceId)
+        && isValidService(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'costLabel', 'costValue', 'filterTag', 'image', 'imageAlt', 'summary', 'description', 'highlights']);
+      allow delete: if isAdmin() && isValidId(serviceId);
     }
 
     // Certificates (publicly viewable showcase; admin managed)

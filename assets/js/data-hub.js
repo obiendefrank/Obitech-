@@ -194,6 +194,76 @@
     return (n / (1024 * 1024)).toFixed(2) + ' MB';
   }
 
+  async function copyTextToClipboard(text) {
+    const value = String(text || '');
+    if (!value) return false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(value);
+        return true;
+      }
+    } catch {
+      // Fallback below
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = value;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return Boolean(ok);
+    } catch {
+      return false;
+    }
+  }
+
+  function makeSvgIcon(pathMarkup) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = pathMarkup;
+    return svg;
+  }
+
+  const COPY_ICON_PATH = '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>';
+  const CHECK_ICON_PATH = '<polyline points="20 6 9 17 4 12"></polyline>';
+  const SHARE_ICON_PATH = '<circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>';
+
+  function createCopyButton(label, getText, iconPath, doneLabel) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'hub-icon-btn';
+    const textSpan = document.createElement('span');
+    textSpan.textContent = label;
+    btn.appendChild(makeSvgIcon(iconPath));
+    btn.appendChild(textSpan);
+    btn.addEventListener('click', async function () {
+      const ok = await copyTextToClipboard(getText());
+      if (ok) {
+        btn.classList.add('is-copied');
+        btn.replaceChild(makeSvgIcon(CHECK_ICON_PATH), btn.firstChild);
+        textSpan.textContent = doneLabel || 'Copied!';
+        setTimeout(function () {
+          btn.classList.remove('is-copied');
+          btn.replaceChild(makeSvgIcon(iconPath), btn.firstChild);
+          textSpan.textContent = label;
+        }, 1800);
+      }
+    });
+    return btn;
+  }
+
   document.addEventListener('DOMContentLoaded', async function () {
     const todayStr = getTodayKey();
     const dailyFour = getDailyFourNews(todayStr);
@@ -348,7 +418,9 @@
         col.className = 'col-lg-4 col-md-6';
 
         const card = document.createElement('div');
-        card.className = 'certificate-card';
+        card.className = 'certificate-card allow-copy';
+        const certDomId = 'cert-' + String(cert.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        if (cert.id) card.id = certDomId;
 
         const frame = document.createElement('div');
         frame.className = 'certificate-frame';
@@ -367,7 +439,7 @@
         frame.appendChild(issuer);
 
         const titleEl = document.createElement('h4');
-        titleEl.className = 'certificate-title';
+        titleEl.className = 'certificate-title allow-copy';
         titleEl.textContent = cert.title || 'Certificate of Completion';
         frame.appendChild(titleEl);
 
@@ -379,7 +451,7 @@
         recLabel.textContent = 'Awarded To';
 
         const recName = document.createElement('span');
-        recName.className = 'certificate-recipient-name';
+        recName.className = 'certificate-recipient-name allow-copy';
         recName.textContent = cert.recipientName || 'OBITECH Scholar';
 
         recipientBar.appendChild(recLabel);
@@ -390,8 +462,32 @@
         body.className = 'certificate-body';
 
         const descP = document.createElement('p');
+        descP.className = 'allow-copy';
         descP.textContent = cert.description || '';
         body.appendChild(descP);
+
+        const copyActions = document.createElement('div');
+        copyActions.className = 'hub-copy-actions';
+        copyActions.appendChild(
+          createCopyButton(
+            'Copy Name',
+            function () { return cert.recipientName || 'OBITECH Scholar'; },
+            COPY_ICON_PATH,
+            'Name Copied!'
+          )
+        );
+        copyActions.appendChild(
+          createCopyButton(
+            'Share Link',
+            function () {
+              const base = window.location.origin + '/certificates';
+              return cert.id ? base + '?cert=' + encodeURIComponent(cert.id) + '#' + certDomId : base;
+            },
+            SHARE_ICON_PATH,
+            'Link Copied!'
+          )
+        );
+        body.appendChild(copyActions);
 
         const meta = document.createElement('div');
         meta.className = 'certificate-meta';
@@ -516,6 +612,8 @@
 
         const card = document.createElement('div');
         card.className = 'media-card';
+        const mediaDomId = 'media-' + String(item.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        if (item.id) card.id = mediaDomId;
 
         const preview = document.createElement('div');
         preview.className = 'media-preview';
@@ -556,12 +654,28 @@
         body.appendChild(typeTag);
 
         const h4 = document.createElement('h4');
+        h4.className = 'allow-copy';
         h4.textContent = item.title || 'Learning Resource';
         body.appendChild(h4);
 
         const p = document.createElement('p');
         p.textContent = item.description || '';
         body.appendChild(p);
+
+        const mediaCopyActions = document.createElement('div');
+        mediaCopyActions.className = 'hub-copy-actions';
+        mediaCopyActions.appendChild(
+          createCopyButton(
+            'Share Link',
+            function () {
+              const base = window.location.origin + '/videos';
+              return item.id ? base + '?media=' + encodeURIComponent(item.id) + '#' + mediaDomId : base;
+            },
+            SHARE_ICON_PATH,
+            'Link Copied!'
+          )
+        );
+        body.appendChild(mediaCopyActions);
 
         const meta = document.createElement('div');
         meta.className = 'certificate-meta';
@@ -781,6 +895,25 @@
 
     await checkAdminSession();
     await loadAllData();
+
+    const params = new URLSearchParams(window.location.search);
+    const sharedCertId = String(params.get('cert') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    const sharedMediaId = String(params.get('media') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    const sharedTarget = sharedCertId
+      ? document.getElementById('cert-' + sharedCertId)
+      : sharedMediaId
+        ? document.getElementById('media-' + sharedMediaId)
+        : null;
+
+    if (sharedTarget) {
+      sharedTarget.classList.add('is-highlighted');
+      const yOffset = sharedTarget.getBoundingClientRect().top + window.scrollY - 120;
+      window.scrollTo({ top: Math.max(0, yOffset), behavior: 'smooth' });
+      setTimeout(function () {
+        sharedTarget.classList.remove('is-highlighted');
+      }, 3600);
+      return;
+    }
 
     const path = String(window.location.pathname || '').toLowerCase();
     if (path === '/certificates' || path === '/certificates/' || path === '/certificates.html' || window.location.hash === '#certificates-section') {

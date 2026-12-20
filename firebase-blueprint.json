@@ -208,6 +208,68 @@
       },
       "required": ["uid", "email", "phone", "category", "role", "createdAt"]
     },
+    "Service": {
+      "title": "Service",
+      "description": "OBITECH-HUB service listing displayed on Events.html and Event-details.html.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "costLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "costValue": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "filterTag": {
+          "type": "string",
+          "enum": ["att", "imp", "soon"]
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "imageAlt": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "highlights": {
+          "type": "array"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "category", "costLabel", "costValue", "filterTag", "summary", "ownerId", "createdAt"]
+    },
     "AdminRecord": {
       "title": "AdminRecord",
       "description": "Trusted admin membership marker document.",
@@ -227,6 +289,10 @@
     "/contactMessages/{messageId}": {
       "schema": { "$ref": "#/entities/ContactMessage" },
       "description": "Contact form submissions from homepage.html."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Publicly visible services managed from Team Workspace."
     },
     "/certificates/{certId}": {
       "schema": { "$ref": "#/entities/Certificate" },

@@ -101,6 +101,17 @@
     const fbStatus = document.getElementById('admin-fb-status');
     const messagesList = document.getElementById('admin-messages-list');
 
+    const cloudSyncBanner = document.getElementById('admin-cloud-sync-banner');
+    const cloudSyncTitle = document.getElementById('admin-cloud-sync-title');
+    const cloudSyncDesc = document.getElementById('admin-cloud-sync-desc');
+    const cloudSyncBtn = document.getElementById('admin-cloud-sync-btn');
+    const exportInquiriesBtn = document.getElementById('admin-export-inquiries-btn');
+    const exportBlockedCsvBtn = document.getElementById('admin-export-blocked-csv-btn');
+    const exportLogsCsvBtn = document.getElementById('admin-export-logs-csv-btn');
+    const tabButtons = Array.from(document.querySelectorAll('.admin-tab-btn[data-tab]'));
+    const tabPanels = Array.from(document.querySelectorAll('.admin-tab-panel[data-tab-panel]'));
+    const quickJumpButtons = Array.from(document.querySelectorAll('.admin-quick-btn[data-jump-tab]'));
+
     const statBlockedIps = document.getElementById('stat-blocked-ips');
     const secSummaryBlocked = document.getElementById('sec-summary-blocked');
     const secSummaryEvents = document.getElementById('sec-summary-events');
@@ -115,6 +126,147 @@
     const secOutcomeFilter = document.getElementById('admin-security-outcome-filter');
     let latestBlockedIps = [];
     let latestSecurityLogs = [];
+    let latestMessages = [];
+
+    const VALID_TABS = new Set(['overview', 'services', 'certificates', 'media', 'news', 'inquiries', 'security']);
+
+    function activateTab(tabName, updateHash) {
+      const target = VALID_TABS.has(tabName) ? tabName : 'overview';
+      tabButtons.forEach((btn) => {
+        const isActive = btn.getAttribute('data-tab') === target;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.setAttribute('tabindex', isActive ? '0' : '-1');
+      });
+      tabPanels.forEach((panel) => {
+        const isActive = panel.getAttribute('data-tab-panel') === target;
+        panel.classList.toggle('is-active', isActive);
+      });
+      if (updateHash !== false) {
+        try {
+          if (window.history && typeof window.history.replaceState === 'function') {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search + '#tab=' + encodeURIComponent(target));
+          }
+        } catch {
+          // Ignore history errors
+        }
+      }
+    }
+
+    function readInitialTab() {
+      try {
+        const hash = String(window.location.hash || '');
+        const match = hash.match(/(?:^#|&)tab=([a-z0-9_-]+)/i);
+        if (match && match[1] && VALID_TABS.has(match[1].toLowerCase())) {
+          return match[1].toLowerCase();
+        }
+      } catch {
+        // Ignore hash errors
+      }
+      return 'overview';
+    }
+
+    tabButtons.forEach((btn, idx) => {
+      btn.addEventListener('click', function () {
+        activateTab(btn.getAttribute('data-tab'), true);
+      });
+      btn.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+        e.preventDefault();
+        let nextIdx = idx;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabButtons.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabButtons.length - 1;
+        const nextBtn = tabButtons[nextIdx];
+        if (nextBtn) {
+          activateTab(nextBtn.getAttribute('data-tab'), true);
+          nextBtn.focus();
+        }
+      });
+    });
+
+    quickJumpButtons.forEach((btn) => {
+      btn.addEventListener('click', function () {
+        const target = btn.getAttribute('data-jump-tab');
+        if (target) {
+          activateTab(target, true);
+          const tabsNav = document.querySelector('.admin-tabs-nav');
+          if (tabsNav && typeof tabsNav.scrollIntoView === 'function') {
+            tabsNav.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      });
+    });
+
+    activateTab(readInitialTab(), false);
+
+    function updateCloudSyncBanner(connected, emailText, noteText) {
+      if (!cloudSyncBanner || !cloudSyncTitle || !cloudSyncDesc) return;
+      cloudSyncBanner.classList.toggle('is-connected', Boolean(connected));
+      if (connected) {
+        cloudSyncTitle.textContent = 'Cloud Sync Connected' + (emailText ? ' (' + emailText + ')' : '');
+        cloudSyncDesc.textContent =
+          noteText ||
+          'New services, certificates, videos, news updates, and contact inquiries sync live to Firestore across preview and Vercel.';
+        if (cloudSyncBtn) cloudSyncBtn.textContent = 'Sync Connected';
+        if (fbConnectBtn) fbConnectBtn.textContent = 'Cloud Sync Connected';
+      } else {
+        cloudSyncTitle.textContent = 'Cloud Sync Not Connected';
+        cloudSyncDesc.textContent =
+          noteText ||
+          'Changes are currently saved to this server only. Connect your authorized Google team account so new services, certificates, videos, news, and visitor inquiries sync live to Firestore across preview and Vercel.';
+        if (cloudSyncBtn) cloudSyncBtn.textContent = 'Connect Cloud Sync';
+        if (fbConnectBtn) fbConnectBtn.textContent = 'Connect Cloud Sync';
+      }
+    }
+
+    function csvCell(value) {
+      let str = value === null || value === undefined ? '' : String(value);
+      if (/^[\s]*[=+\-@\t\r]/.test(str)) {
+        str = "'" + str;
+      }
+      if (/[",\r\n]/.test(str)) {
+        str = '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    }
+
+    function downloadCsv(filename, headers, rows) {
+      const lines = [headers.map(csvCell).join(',')];
+      rows.forEach((row) => {
+        lines.push(row.map(csvCell).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function todayDateStamp() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function reportFirestoreErrorSafely(fb, err, operationType, path, authInstance) {
+      try {
+        if (fb && typeof fb.handleFirestoreError === 'function') {
+          fb.handleFirestoreError(err, operationType, path, authInstance);
+        } else {
+          console.error('Firestore Error:', operationType, path, err);
+        }
+      } catch {
+        // Already logged structured error details
+      }
+    }
+
+    function isCloudSyncReady() {
+      return Boolean(fbContext && fbContext.auth && fbContext.auth.currentUser && fbContext.fb && fbContext.db);
+    }
 
     function setGateState(authenticated) {
       if (loginGate) loginGate.style.display = authenticated ? 'none' : 'block';
@@ -200,6 +352,7 @@
 
     async function refreshAll() {
       let services = [];
+      let deletedServiceIds = new Set();
       let certs = [];
       let news = [];
       let media = [];
@@ -212,6 +365,9 @@
         if (resp.ok) {
           const d = await resp.json();
           services = Array.isArray(d.services) ? d.services : [];
+          if (Array.isArray(d.deletedServiceIds)) {
+            deletedServiceIds = new Set(d.deletedServiceIds.map((id) => String(id || '').trim()).filter(Boolean));
+          }
           certs = Array.isArray(d.certificates) ? d.certificates : [];
           news = Array.isArray(d.newsItems) ? d.newsItems : [];
           media = Array.isArray(d.mediaResources) ? d.mediaResources : [];
@@ -233,28 +389,45 @@
             fb.onAuthStateChanged(auth, function (user) {
               if (user && !fbContext) {
                 fbContext = { fb, auth, db };
+                updateCloudSyncBanner(true, user.email || '');
                 loadFirestoreMessages();
+              } else if (!user) {
+                updateCloudSyncBanner(false, '');
               }
             });
           }
         }
         const activeDb = fbContext ? fbContext.db : prewarmedFb.db;
-        const [certSnap, newsSnap, mediaSnap] = await Promise.all([
+        const [serviceSnap, certSnap, newsSnap, mediaSnap] = await Promise.all([
+          fb.getDocs(fb.query(fb.collection(activeDb, 'services'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
           fb.getDocs(fb.query(fb.collection(activeDb, 'certificates'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
           fb.getDocs(fb.query(fb.collection(activeDb, 'newsItems'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
           fb.getDocs(fb.query(fb.collection(activeDb, 'mediaResources'), fb.orderBy('createdAt', 'desc'), fb.limit(50)))
         ]);
+        const fsServices = [];
         const fsCerts = [];
         const fsNews = [];
         const fsMedia = [];
+        serviceSnap.forEach((docSnap) => {
+          if (!deletedServiceIds.has(docSnap.id)) {
+            fsServices.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true });
+          }
+        });
         certSnap.forEach((docSnap) => fsCerts.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
         newsSnap.forEach((docSnap) => fsNews.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
         mediaSnap.forEach((docSnap) => fsMedia.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
+        services = mergeUniqueById(services, fsServices);
         certs = mergeUniqueById(certs, fsCerts);
         news = mergeUniqueById(news, fsNews);
         media = mergeUniqueById(media, fsMedia);
       } catch {
         // Firestore optional when offline
+      }
+
+      if (isCloudSyncReady()) {
+        updateCloudSyncBanner(true, fbContext.auth.currentUser.email || '');
+      } else {
+        updateCloudSyncBanner(false, '');
       }
 
       if (statServices) statServices.textContent = String(services.length);
@@ -267,7 +440,7 @@
       renderNewsList(news);
       renderMediaList(media);
 
-      if (fbContext && fbContext.auth && fbContext.auth.currentUser) {
+      if (isCloudSyncReady()) {
         await loadFirestoreMessages();
       }
 
@@ -638,6 +811,13 @@
         delBtn.className = 'admin-btn-danger';
         delBtn.textContent = 'Delete Permanently';
         delBtn.addEventListener('click', async function () {
+          if (srv.fromFirestore && !isCloudSyncReady()) {
+            if (serviceStatus) {
+              serviceStatus.style.color = '#d97706';
+              serviceStatus.textContent = 'Connect Cloud Sync above to permanently delete cloud-stored services.';
+            }
+            return;
+          }
           delBtn.disabled = true;
           delBtn.textContent = 'Deleting...';
           try {
@@ -646,7 +826,14 @@
               headers: buildAuthHeaders(),
               credentials: 'same-origin'
             });
-            if (!resp.ok) {
+            if (isCloudSyncReady()) {
+              try {
+                await fbContext.fb.deleteDoc(fbContext.fb.doc(fbContext.db, 'services', srv.id));
+              } catch (fsErr) {
+                reportFirestoreErrorSafely(fbContext.fb, fsErr, 'delete', 'services/' + srv.id, fbContext.auth);
+              }
+            }
+            if (!resp.ok && !(srv.fromFirestore && isCloudSyncReady())) {
               const errData = await resp.json().catch(() => ({}));
               if (serviceStatus) {
                 serviceStatus.style.color = '#dc2626';
@@ -658,7 +845,9 @@
             }
             if (serviceStatus) {
               serviceStatus.style.color = '#059669';
-              serviceStatus.textContent = 'Service permanently deleted.';
+              serviceStatus.textContent = isCloudSyncReady()
+                ? 'Service permanently deleted from server and Firestore.'
+                : 'Service permanently deleted from this server.';
             }
             await refreshAll();
           } catch {
@@ -1000,6 +1189,7 @@
         );
         const rows = [];
         snap.forEach((docSnap) => rows.push({ id: docSnap.id, ...docSnap.data() }));
+        latestMessages = rows;
         if (statMessages) statMessages.textContent = String(rows.length);
         if (fbStatus) {
           fbStatus.style.color = '#059669';
@@ -1223,7 +1413,7 @@
         } finally {
           if (gateSubmitBtn) {
             gateSubmitBtn.disabled = false;
-            gateSubmitBtn.textContent = isGateSetupMode ? 'Save Passcode & Unlock Workspace' : 'Unlock Team Workspace';
+            gateSubmitBtn.textContent = isGateSetupMode ? 'Save Credentials & Open Workspace' : 'Sign In to Team Workspace';
           }
         }
       });
@@ -1317,10 +1507,50 @@
           return;
         }
 
+        let syncedToCloud = false;
+        let cloudSyncWarn = '';
+        if (isCloudSyncReady() && data.item && data.item.id) {
+          try {
+            const { fb, db, auth } = fbContext;
+            const highlightLines = highlights
+              ? highlights.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 20)
+              : [];
+            const validFilter = filterTag === 'imp' || filterTag === 'soon' ? filterTag : 'att';
+            const serviceDoc = {
+              title: String(title).slice(0, 150),
+              category: String(category).slice(0, 120),
+              costLabel: String(costLabel || 'Service Cost').slice(0, 60),
+              costValue: String(costValue || 'Custom').slice(0, 40),
+              filterTag: validFilter,
+              summary: String(summary).slice(0, 400),
+              ownerId: auth.currentUser.uid,
+              createdAt: fb.serverTimestamp()
+            };
+            const finalImg = (data.item.image || imageUrl || '').trim();
+            if (finalImg) serviceDoc.image = finalImg.slice(0, 1000);
+            if (title) serviceDoc.imageAlt = String(title).slice(0, 200);
+            if (description) serviceDoc.description = String(description).slice(0, 2000);
+            if (highlightLines.length) serviceDoc.highlights = highlightLines;
+            await fb.setDoc(fb.doc(db, 'services', data.item.id), serviceDoc);
+            syncedToCloud = true;
+          } catch (fsErr) {
+            reportFirestoreErrorSafely(fbContext.fb, fsErr, 'create', 'services/' + data.item.id, fbContext.auth);
+            cloudSyncWarn = ' Saved on this server, but Firestore sync failed (check Google account permissions).';
+          }
+        }
+
         serviceForm.reset();
         if (serviceStatus) {
-          serviceStatus.style.color = '#059669';
-          serviceStatus.textContent = 'Service added and published!';
+          if (syncedToCloud) {
+            serviceStatus.style.color = '#059669';
+            serviceStatus.textContent = 'Service added and synced live to Firestore!';
+          } else if (cloudSyncWarn) {
+            serviceStatus.style.color = '#d97706';
+            serviceStatus.textContent = 'Service added.' + cloudSyncWarn;
+          } else {
+            serviceStatus.style.color = '#d97706';
+            serviceStatus.textContent = 'Service saved on this server. Connect Cloud Sync above to publish it live to Firestore and Vercel.';
+          }
         }
         await refreshAll();
       });
@@ -1373,27 +1603,39 @@
           return;
         }
         // Mirror to Firestore when Firebase Team Sync is connected (using matching ID so permanent delete clears both)
-        if (fbContext && fbContext.auth && fbContext.auth.currentUser && data.item && data.item.id) {
+        let syncedToCloud = false;
+        let cloudSyncWarn = '';
+        if (isCloudSyncReady() && data.item && data.item.id) {
           try {
             const { fb, db, auth } = fbContext;
             await fb.setDoc(fb.doc(db, 'certificates', data.item.id), {
-              recipientName,
-              title: title || 'Certificate of Completion',
-              description,
-              category: category || 'Cybersecurity & Digital Skills',
-              imageUrl: data.item.imageUrl || imageUrl || '',
+              recipientName: String(recipientName).slice(0, 120),
+              title: String(title || 'Certificate of Completion').slice(0, 150),
+              description: String(description).slice(0, 500),
+              category: String(category || 'Cybersecurity & Digital Skills').slice(0, 80),
+              imageUrl: String(data.item.imageUrl || imageUrl || '').slice(0, 1000),
               issuedDate: new Date().toISOString().split('T')[0],
               ownerId: auth.currentUser.uid,
               createdAt: fb.serverTimestamp()
             });
-          } catch {
-            // Express record still persisted
+            syncedToCloud = true;
+          } catch (fsErr) {
+            reportFirestoreErrorSafely(fbContext.fb, fsErr, 'create', 'certificates/' + data.item.id, fbContext.auth);
+            cloudSyncWarn = ' Saved on this server, but Firestore sync failed (check Google account permissions).';
           }
         }
         certForm.reset();
         if (certStatus) {
-          certStatus.style.color = '#059669';
-          certStatus.textContent = 'Certificate published!';
+          if (syncedToCloud) {
+            certStatus.style.color = '#059669';
+            certStatus.textContent = 'Certificate published and synced live to Firestore!';
+          } else if (cloudSyncWarn) {
+            certStatus.style.color = '#d97706';
+            certStatus.textContent = 'Certificate published.' + cloudSyncWarn;
+          } else {
+            certStatus.style.color = '#d97706';
+            certStatus.textContent = 'Certificate saved on this server. Connect Cloud Sync above to publish it live to Firestore and Vercel.';
+          }
         }
         await refreshAll();
       });
@@ -1411,11 +1653,15 @@
           }
           return;
         }
-        const fd = new FormData();
-        fd.append('title', document.getElementById('admin-media-title').value.trim());
-        fd.append('mediaType', document.getElementById('admin-media-type').value);
-        fd.append('description', document.getElementById('admin-media-desc').value.trim());
+        const mediaTitle = document.getElementById('admin-media-title').value.trim();
+        const mediaType = document.getElementById('admin-media-type').value;
+        const mediaDesc = document.getElementById('admin-media-desc').value.trim();
         const extUrl = document.getElementById('admin-media-url').value.trim();
+
+        const fd = new FormData();
+        fd.append('title', mediaTitle);
+        fd.append('mediaType', mediaType);
+        fd.append('description', mediaDesc);
         if (extUrl) fd.append('externalUrl', extUrl);
         if (file) fd.append('file', file);
 
@@ -1437,10 +1683,48 @@
           }
           return;
         }
+
+        let syncedToCloud = false;
+        let cloudSyncWarn = '';
+        const finalMediaUrl = String((data.item && data.item.mediaUrl) || extUrl || '').trim();
+        if (isCloudSyncReady() && data.item && data.item.id && finalMediaUrl) {
+          try {
+            const { fb, db, auth } = fbContext;
+            const mediaDoc = {
+              title: String(mediaTitle).slice(0, 200),
+              description: String(mediaDesc).slice(0, 800),
+              mediaType: mediaType === 'presentation' ? 'presentation' : 'video',
+              mediaUrl: finalMediaUrl.slice(0, 1000),
+              ownerId: auth.currentUser.uid,
+              createdAt: fb.serverTimestamp()
+            };
+            const fileNameVal = (data.item && data.item.fileName) || (file ? file.name : '');
+            if (fileNameVal) mediaDoc.fileName = String(fileNameVal).slice(0, 255);
+            const rawSize = Number((data.item && data.item.fileSizeBytes) || (file ? file.size : 0));
+            if (Number.isFinite(rawSize) && rawSize >= 0 && rawSize <= MAX_MEDIA_BYTES) {
+              mediaDoc.fileSizeBytes = rawSize;
+            }
+            await fb.setDoc(fb.doc(db, 'mediaResources', data.item.id), mediaDoc);
+            syncedToCloud = true;
+          } catch (fsErr) {
+            reportFirestoreErrorSafely(fbContext.fb, fsErr, 'create', 'mediaResources/' + data.item.id, fbContext.auth);
+            cloudSyncWarn = ' Saved on this server, but Firestore sync failed (check Google account permissions).';
+          }
+        }
+
         mediaForm.reset();
         if (mediaStatus) {
-          mediaStatus.style.color = '#059669';
-          mediaStatus.textContent = 'Media resource uploaded successfully!';
+          if (syncedToCloud) {
+            mediaStatus.style.color = '#059669';
+            mediaStatus.textContent = 'Media resource uploaded and synced live to Firestore!' +
+              (finalMediaUrl.startsWith('/uploads/') ? ' Note: local file uploads live on this server; use an HTTPS URL for playback on Vercel.' : '');
+          } else if (cloudSyncWarn) {
+            mediaStatus.style.color = '#d97706';
+            mediaStatus.textContent = 'Media resource uploaded.' + cloudSyncWarn;
+          } else {
+            mediaStatus.style.color = '#d97706';
+            mediaStatus.textContent = 'Media saved on this server. Connect Cloud Sync above to publish it live to Firestore and Vercel.';
+          }
         }
         await refreshAll();
       });
@@ -1469,45 +1753,188 @@
           }
           return;
         }
+
+        let syncedToCloud = false;
+        let cloudSyncWarn = '';
+        if (isCloudSyncReady() && data.item && data.item.id) {
+          try {
+            const { fb, db, auth } = fbContext;
+            await fb.setDoc(fb.doc(db, 'newsItems', data.item.id), {
+              title: String(payload.title).slice(0, 200),
+              summary: String(payload.summary).slice(0, 1000),
+              category: String(payload.category || 'Cybersecurity').slice(0, 80),
+              source: String(payload.source || 'OBITECH-HUB Editorial').slice(0, 100),
+              publishedDate: new Date().toISOString().split('T')[0],
+              ownerId: auth.currentUser.uid,
+              createdAt: fb.serverTimestamp()
+            });
+            syncedToCloud = true;
+          } catch (fsErr) {
+            reportFirestoreErrorSafely(fbContext.fb, fsErr, 'create', 'newsItems/' + data.item.id, fbContext.auth);
+            cloudSyncWarn = ' Saved on this server, but Firestore sync failed (check Google account permissions).';
+          }
+        }
+
         newsForm.reset();
         if (newsStatus) {
-          newsStatus.style.color = '#059669';
-          newsStatus.textContent = 'News announcement published!';
+          if (syncedToCloud) {
+            newsStatus.style.color = '#059669';
+            newsStatus.textContent = 'News announcement published and synced live to Firestore!';
+          } else if (cloudSyncWarn) {
+            newsStatus.style.color = '#d97706';
+            newsStatus.textContent = 'News announcement published.' + cloudSyncWarn;
+          } else {
+            newsStatus.style.color = '#d97706';
+            newsStatus.textContent = 'News saved on this server. Connect Cloud Sync above to publish it live to Firestore and Vercel.';
+          }
         }
         await refreshAll();
       });
     }
 
-    if (fbConnectBtn) {
-      fbConnectBtn.addEventListener('click', async function () {
-        fbConnectBtn.disabled = true;
-        if (fbStatus) {
-          fbStatus.style.color = '#475569';
-          fbStatus.textContent = 'Connecting to Firebase Cloud Sync...';
+    async function handleConnectCloudSync(triggerBtn) {
+      if (triggerBtn) triggerBtn.disabled = true;
+      if (fbConnectBtn) fbConnectBtn.disabled = true;
+      if (cloudSyncBtn) cloudSyncBtn.disabled = true;
+      if (fbStatus) {
+        fbStatus.style.color = '#475569';
+        fbStatus.textContent = 'Connecting to Firebase Cloud Sync...';
+      }
+      try {
+        const fb = await import('/assets/js/firebase-client.js');
+        if (!prewarmedFb) {
+          prewarmedFb = await fb.initFirebase();
         }
-        try {
-          const fb = await import('/assets/js/firebase-client.js');
-          if (!prewarmedFb) {
-            prewarmedFb = await fb.initFirebase();
-          }
-          const result = await fb.connectGoogleAuth(prewarmedFb);
-          if (!result.ok) {
-            if (fbStatus) {
-              fbStatus.style.color = '#dc2626';
-              fbStatus.textContent = result.message || 'Firebase Google sign-in could not be completed.';
-            }
-            return;
-          }
-          fbContext = { fb, auth: result.auth, db: result.db };
-          await loadFirestoreMessages();
-        } catch (err) {
+        const result = await fb.connectGoogleAuth(prewarmedFb);
+        if (!result.ok) {
+          const msg = result.message || 'Firebase Google sign-in could not be completed.';
           if (fbStatus) {
             fbStatus.style.color = '#dc2626';
-            fbStatus.textContent = 'Unable to connect to Firebase right now. Please check your connection and try again.';
+            fbStatus.textContent = msg;
           }
-          console.warn('Firebase connect notice:', err && err.code ? err.code : err);
-        } finally {
-          fbConnectBtn.disabled = false;
+          updateCloudSyncBanner(false, '', msg);
+          return;
+        }
+        fbContext = { fb, auth: result.auth, db: result.db };
+        updateCloudSyncBanner(true, result.user ? result.user.email || '' : '');
+        await loadFirestoreMessages();
+        await refreshAll();
+      } catch (err) {
+        const msg = 'Unable to connect to Firebase right now. Please check your connection and try again.';
+        if (fbStatus) {
+          fbStatus.style.color = '#dc2626';
+          fbStatus.textContent = msg;
+        }
+        updateCloudSyncBanner(false, '', msg);
+        console.warn('Firebase connect notice:', err && err.code ? err.code : err);
+      } finally {
+        if (triggerBtn) triggerBtn.disabled = false;
+        if (fbConnectBtn) fbConnectBtn.disabled = false;
+        if (cloudSyncBtn) cloudSyncBtn.disabled = false;
+      }
+    }
+
+    if (fbConnectBtn) {
+      fbConnectBtn.addEventListener('click', function () {
+        handleConnectCloudSync(fbConnectBtn);
+      });
+    }
+
+    if (cloudSyncBtn) {
+      cloudSyncBtn.addEventListener('click', function () {
+        handleConnectCloudSync(cloudSyncBtn);
+      });
+    }
+
+    if (exportInquiriesBtn) {
+      exportInquiriesBtn.addEventListener('click', function () {
+        if (!latestMessages.length) {
+          if (fbStatus) {
+            fbStatus.style.color = '#d97706';
+            fbStatus.textContent = isCloudSyncReady()
+              ? 'No contact inquiries to export yet.'
+              : 'Connect Cloud Sync first to load contact inquiries before exporting CSV.';
+          }
+          return;
+        }
+        const headers = ['ID', 'Status', 'Date', 'Email', 'Country Code', 'Phone', 'Message'];
+        const rows = latestMessages.map((msg) => {
+          let dt = '';
+          if (msg.createdAt && typeof msg.createdAt.toDate === 'function') {
+            dt = msg.createdAt.toDate().toISOString();
+          } else if (typeof msg.createdAt === 'string') {
+            dt = msg.createdAt;
+          }
+          return [
+            msg.id || '',
+            msg.status || 'new',
+            dt,
+            msg.email || '',
+            msg.countryCode || '',
+            msg.phone || '',
+            msg.message || ''
+          ];
+        });
+        downloadCsv('obitech-inquiries-' + todayDateStamp() + '.csv', headers, rows);
+        if (fbStatus) {
+          fbStatus.style.color = '#059669';
+          fbStatus.textContent = 'Exported ' + rows.length + ' contact inquiries to CSV.';
+        }
+      });
+    }
+
+    if (exportBlockedCsvBtn) {
+      exportBlockedCsvBtn.addEventListener('click', function () {
+        if (!latestBlockedIps.length) {
+          if (secStatus) {
+            secStatus.style.color = '#d97706';
+            secStatus.textContent = 'No blocked IP addresses to export yet.';
+          }
+          return;
+        }
+        const headers = ['IP Address', 'Method', 'Target Path', 'Reason', 'Blocked Hits', 'First Blocked', 'Last Seen'];
+        const rows = latestBlockedIps.map((entry) => [
+          entry.ip || '',
+          entry.method || 'ANY',
+          entry.target || '/',
+          entry.reason || '',
+          entry.hitCount || 1,
+          entry.blockedAt || '',
+          entry.lastSeenAt || entry.blockedAt || ''
+        ]);
+        downloadCsv('obitech-blocked-ips-' + todayDateStamp() + '.csv', headers, rows);
+        if (secStatus) {
+          secStatus.style.color = '#059669';
+          secStatus.textContent = 'Exported ' + rows.length + ' blocked IP records to CSV.';
+        }
+      });
+    }
+
+    if (exportLogsCsvBtn) {
+      exportLogsCsvBtn.addEventListener('click', function () {
+        if (!latestSecurityLogs.length) {
+          if (secStatus) {
+            secStatus.style.color = '#d97706';
+            secStatus.textContent = 'No threat log entries to export yet.';
+          }
+          return;
+        }
+        const headers = ['Timestamp', 'Source IP', 'Method', 'Target Path', 'Category', 'Details', 'Outcome', 'Succeeded', 'User Agent'];
+        const rows = latestSecurityLogs.map((log) => [
+          log.timestamp || '',
+          log.ip || '',
+          log.method || 'GET',
+          log.target || '/',
+          log.category || '',
+          log.detail || '',
+          log.outcome || '',
+          log.succeeded ? 'Yes' : 'No',
+          log.userAgent || ''
+        ]);
+        downloadCsv('obitech-threat-logs-' + todayDateStamp() + '.csv', headers, rows);
+        if (secStatus) {
+          secStatus.style.color = '#059669';
+          secStatus.textContent = 'Exported ' + rows.length + ' threat log entries to CSV.';
         }
       });
     }

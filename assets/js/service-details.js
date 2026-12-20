@@ -290,6 +290,22 @@
       // Fall back to static catalog if offline
     }
 
+    try {
+      const fb = await import('/assets/js/firebase-client.js');
+      const { db } = await fb.initFirebase();
+      const snap = await fb.getDocs(
+        fb.query(fb.collection(db, 'services'), fb.orderBy('createdAt', 'desc'), fb.limit(50))
+      );
+      snap.forEach(function (docSnap) {
+        const srv = docSnap.data();
+        if (srv && docSnap.id && !deletedIds.has(docSnap.id)) {
+          activeServices[docSnap.id] = Object.assign({ id: docSnap.id, fromFirestore: true }, srv);
+        }
+      });
+    } catch {
+      // Firestore optional when offline or empty
+    }
+
     const activeKeys = Object.keys(activeServices);
     const isExplicitlyDeleted = Boolean(key && (deletedIds.has(key) || !activeServices[key]));
     let service = null;

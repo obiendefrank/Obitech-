@@ -423,19 +423,26 @@
     return Boolean(el.isContentEditable || (el.closest && el.closest('[contenteditable="true"]')));
   }
 
+  function isCopyableTarget(el) {
+    if (!el || !el.closest) return false;
+    return Boolean(
+      el.closest('.allow-copy, .certificate-card, .certificate-recipient-name, .certificate-title, .media-card h4')
+    );
+  }
+
   function enableContentAndInspectProtection() {
     document.addEventListener('contextmenu', function (e) {
-      if (isEditableTarget(e.target)) return;
+      if (isEditableTarget(e.target) || isCopyableTarget(e.target)) return;
       e.preventDefault();
     });
 
     document.addEventListener('selectstart', function (e) {
-      if (isEditableTarget(e.target)) return;
+      if (isEditableTarget(e.target) || isCopyableTarget(e.target)) return;
       e.preventDefault();
     });
 
     document.addEventListener('copy', function (e) {
-      if (isEditableTarget(e.target)) return;
+      if (isEditableTarget(e.target) || isCopyableTarget(e.target)) return;
       e.preventDefault();
     });
 
@@ -474,7 +481,7 @@
         return false;
       }
 
-      if (mod && !isEditableTarget(e.target) && (key === 'c' || key === 'a' || key === 'x')) {
+      if (mod && !isEditableTarget(e.target) && !isCopyableTarget(e.target) && (key === 'c' || key === 'a' || key === 'x')) {
         e.preventDefault();
         return false;
       }

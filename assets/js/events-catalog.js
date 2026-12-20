@@ -107,32 +107,50 @@
       }
     } catch {
       // Static deploy fallback
-      return;
     }
 
-    if (!Array.isArray(serverServices) && !deletedIds.length) return;
+    const fsServices = [];
+    try {
+      const fb = await import('/assets/js/firebase-client.js');
+      const { db } = await fb.initFirebase();
+      const snap = await fb.getDocs(
+        fb.query(fb.collection(db, 'services'), fb.orderBy('createdAt', 'desc'), fb.limit(50))
+      );
+      snap.forEach((docSnap) => {
+        fsServices.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true });
+      });
+    } catch {
+      // Firestore optional when offline or empty
+    }
 
     const deletedSet = new Set(deletedIds);
-    const activeIds = new Set(Array.isArray(serverServices) ? serverServices.map((s) => s.id) : []);
-    const existingIds = new Set();
+    const hasServerList = Array.isArray(serverServices);
+    const combinedList = [];
+    const seenIds = new Set();
+    [...fsServices, ...(hasServerList ? serverServices : [])].forEach((s) => {
+      if (!s || !s.id || deletedSet.has(s.id) || seenIds.has(s.id)) return;
+      seenIds.add(s.id);
+      combinedList.push(s);
+    });
 
+    if (!combinedList.length && !deletedIds.length && !hasServerList) return;
+
+    const existingIds = new Set();
     gridEl.querySelectorAll('.obitech-item-col').forEach(function (col) {
       const card = col.querySelector('.Event-item[data-service-href]');
       const srvId = extractServiceId(card ? card.getAttribute('data-service-href') : '');
       if (!srvId) return;
-      if (deletedSet.has(srvId) || (Array.isArray(serverServices) && !activeIds.has(srvId))) {
+      if (deletedSet.has(srvId) || (hasServerList && !seenIds.has(srvId))) {
         col.remove();
       } else {
         existingIds.add(srvId);
       }
     });
 
-    if (Array.isArray(serverServices)) {
-      const customToAdd = serverServices.filter((s) => s && s.id && !existingIds.has(s.id));
-      for (let i = customToAdd.length - 1; i >= 0; i--) {
-        const cardCol = buildServiceCard(customToAdd[i], reflowIsotope);
-        gridEl.insertBefore(cardCol, gridEl.firstChild);
-      }
+    const customToAdd = combinedList.filter((s) => !existingIds.has(s.id));
+    for (let i = customToAdd.length - 1; i >= 0; i--) {
+      const cardCol = buildServiceCard(customToAdd[i], reflowIsotope);
+      gridEl.insertBefore(cardCol, gridEl.firstChild);
     }
 
     reflowIsotope();

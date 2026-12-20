@@ -23,7 +23,7 @@
 
     <!-- Additional CSS Files -->
     <link rel="stylesheet" href="/assets/css/fontawesome.css">
-    <link rel="stylesheet" href="/assets/css/obi-edu-meeting.css?v=20261218">
+    <link rel="stylesheet" href="/assets/css/obi-edu-meeting.css?v=20261227">
     <link rel="stylesheet" href="/assets/css/owl.css">
     <link rel="stylesheet" href="/assets/css/lightbox.css">
     <script>(function(){try{var t=localStorage.getItem('obitech_theme');document.documentElement.classList.add(t==='dark'?'obi-dark':'obi-light');}catch(e){}})();</script>
@@ -143,60 +143,176 @@
       <!-- Unlocked Team Workspace -->
       <div id="admin-workspace" style="display: none;">
 
-        <!-- Top Stats & Actions -->
-        <div class="hub-section-card">
-          <div class="hub-section-header">
+        <!-- Cloud Sync Status Banner -->
+        <div id="admin-cloud-sync-banner" class="cloud-sync-banner" role="status" aria-live="polite">
+          <div class="cloud-sync-banner-info">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0; margin-top:2px;">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+            </svg>
             <div>
-              <h3>Workspace Overview</h3>
-              <p id="admin-identity-label">Signed in as OBITECH Team Member</p>
-            </div>
-            <div class="d-flex gap-2 flex-wrap">
-              <a href="/data.html" class="admin-btn-secondary" style="text-decoration: none;">Preview data.html</a>
-              <button type="button" id="admin-logout-btn" class="admin-btn-danger" style="padding: 10px 20px; border-radius: 24px;">Sign Out</button>
+              <strong id="admin-cloud-sync-title">Cloud Sync Not Connected</strong>
+              <p id="admin-cloud-sync-desc">Changes are currently saved to this server only. Connect your authorized Google team account so new services, certificates, videos, news, and visitor inquiries sync live to Firestore across preview and Vercel.</p>
             </div>
           </div>
+          <button type="button" id="admin-cloud-sync-btn" class="admin-btn-secondary">Connect Cloud Sync</button>
+        </div>
 
-          <div class="row g-3">
-            <div class="col-lg-2 col-md-4 col-6">
-              <div class="admin-stat-box">
-                <strong id="stat-services">0</strong>
-                <span>Services</span>
+        <!-- Workspace Tab Navigation -->
+        <div class="admin-tabs-nav" role="tablist" aria-label="Team Workspace Sections">
+          <button type="button" class="admin-tab-btn is-active" role="tab" aria-selected="true" data-tab="overview" id="tab-btn-overview" aria-controls="panel-overview">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            <span>Overview</span>
+          </button>
+          <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" data-tab="services" id="tab-btn-services" aria-controls="panel-services">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path>
+            </svg>
+            <span>Services</span>
+          </button>
+          <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" data-tab="certificates" id="tab-btn-certificates" aria-controls="panel-certificates">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="6"></circle>
+              <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path>
+            </svg>
+            <span>Certificates</span>
+          </button>
+          <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" data-tab="media" id="tab-btn-media" aria-controls="panel-media">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="23 7 16 12 23 17 23 7"></polygon>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+            </svg>
+            <span>Videos &amp; Slides</span>
+          </button>
+          <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" data-tab="news" id="tab-btn-news" aria-controls="panel-news">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path>
+              <path d="M18 14h-8"></path>
+              <path d="M15 18h-5"></path>
+              <path d="M10 6h8v4h-8V6Z"></path>
+            </svg>
+            <span>News</span>
+          </button>
+          <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" data-tab="inquiries" id="tab-btn-inquiries" aria-controls="panel-inquiries">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <span>Inquiries</span>
+          </button>
+          <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" data-tab="security" id="tab-btn-security" aria-controls="panel-security">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            <span>Security Monitor</span>
+          </button>
+        </div>
+
+        <!-- Overview Panel -->
+        <div class="admin-tab-panel is-active" id="panel-overview" data-tab-panel="overview" role="tabpanel" aria-labelledby="tab-btn-overview">
+          <div class="hub-section-card">
+            <div class="hub-section-header">
+              <div>
+                <h3>Workspace Overview</h3>
+                <p id="admin-identity-label">Signed in as OBITECH Team Member</p>
+              </div>
+              <div class="d-flex gap-2 flex-wrap">
+                <a href="/data.html" class="admin-btn-secondary" style="text-decoration: none;">Preview data.html</a>
+                <button type="button" id="admin-logout-btn" class="admin-btn-danger" style="padding: 10px 20px; border-radius: 24px;">Sign Out</button>
               </div>
             </div>
-            <div class="col-lg-2 col-md-4 col-6">
-              <div class="admin-stat-box">
-                <strong id="stat-certs">0</strong>
-                <span>Certificates</span>
+
+            <div class="row g-3">
+              <div class="col-lg-2 col-md-4 col-6">
+                <div class="admin-stat-box">
+                  <strong id="stat-services">0</strong>
+                  <span>Services</span>
+                </div>
+              </div>
+              <div class="col-lg-2 col-md-4 col-6">
+                <div class="admin-stat-box">
+                  <strong id="stat-certs">0</strong>
+                  <span>Certificates</span>
+                </div>
+              </div>
+              <div class="col-lg-2 col-md-4 col-6">
+                <div class="admin-stat-box">
+                  <strong id="stat-news">0</strong>
+                  <span>Custom News</span>
+                </div>
+              </div>
+              <div class="col-lg-2 col-md-4 col-6">
+                <div class="admin-stat-box">
+                  <strong id="stat-media">0</strong>
+                  <span>Videos &amp; Slides</span>
+                </div>
+              </div>
+              <div class="col-lg-2 col-md-4 col-6">
+                <div class="admin-stat-box">
+                  <strong id="stat-messages">0</strong>
+                  <span>Contact Inquiries</span>
+                </div>
+              </div>
+              <div class="col-lg-2 col-md-4 col-6">
+                <div class="admin-stat-box">
+                  <strong id="stat-blocked-ips">0</strong>
+                  <span>Blocked IPs</span>
+                </div>
               </div>
             </div>
-            <div class="col-lg-2 col-md-4 col-6">
-              <div class="admin-stat-box">
-                <strong id="stat-news">0</strong>
-                <span>Custom News</span>
-              </div>
-            </div>
-            <div class="col-lg-2 col-md-4 col-6">
-              <div class="admin-stat-box">
-                <strong id="stat-media">0</strong>
-                <span>Videos &amp; Slides</span>
-              </div>
-            </div>
-            <div class="col-lg-2 col-md-4 col-6">
-              <div class="admin-stat-box">
-                <strong id="stat-messages">0</strong>
-                <span>Contact Inquiries</span>
-              </div>
-            </div>
-            <div class="col-lg-2 col-md-4 col-6">
-              <div class="admin-stat-box">
-                <strong id="stat-blocked-ips">0</strong>
-                <span>Blocked IPs</span>
-              </div>
+
+            <div class="admin-quick-grid">
+              <button type="button" class="admin-quick-btn" data-jump-tab="services">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                  <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path>
+                </svg>
+                <span>Manage Services</span>
+              </button>
+              <button type="button" class="admin-quick-btn" data-jump-tab="certificates">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="6"></circle>
+                  <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path>
+                </svg>
+                <span>Publish Certificates</span>
+              </button>
+              <button type="button" class="admin-quick-btn" data-jump-tab="media">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                </svg>
+                <span>Upload Videos &amp; Slides</span>
+              </button>
+              <button type="button" class="admin-quick-btn" data-jump-tab="news">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Z"></path>
+                </svg>
+                <span>Post News Updates</span>
+              </button>
+              <button type="button" class="admin-quick-btn" data-jump-tab="inquiries">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                  <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+                <span>Review &amp; Export Inquiries</span>
+              </button>
+              <button type="button" class="admin-quick-btn" data-jump-tab="security">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+                <span>Security Logs &amp; CSV</span>
+              </button>
             </div>
           </div>
         </div>
 
         <!-- 0. Services Management -->
+        <div class="admin-tab-panel" id="panel-services" data-tab-panel="services" role="tabpanel" aria-labelledby="tab-btn-services">
         <div class="hub-section-card">
           <div class="hub-section-header">
             <div>
@@ -259,8 +375,10 @@
 
           <div id="admin-service-list" class="row g-3"></div>
         </div>
+        </div>
 
         <!-- 1. Certificates Management -->
+        <div class="admin-tab-panel" id="panel-certificates" data-tab-panel="certificates" role="tabpanel" aria-labelledby="tab-btn-certificates">
         <div class="hub-section-card">
           <div class="hub-section-header">
             <div>
@@ -303,8 +421,10 @@
 
           <div id="admin-cert-list" class="row g-3"></div>
         </div>
+        </div>
 
         <!-- 2. Educational Videos (up to 20MB) & Pictorial Presentations -->
+        <div class="admin-tab-panel" id="panel-media" data-tab-panel="media" role="tabpanel" aria-labelledby="tab-btn-media">
         <div class="hub-section-card">
           <div class="hub-section-header">
             <div>
@@ -346,8 +466,10 @@
 
           <div id="admin-media-list" class="row g-3"></div>
         </div>
+        </div>
 
         <!-- 3. News Manager -->
+        <div class="admin-tab-panel" id="panel-news" data-tab-panel="news" role="tabpanel" aria-labelledby="tab-btn-news">
         <div class="hub-section-card">
           <div class="hub-section-header">
             <div>
@@ -385,15 +507,27 @@
 
           <div id="admin-news-list" class="row g-3"></div>
         </div>
+        </div>
 
         <!-- 4. Cloud Contact Form Messages -->
+        <div class="admin-tab-panel" id="panel-inquiries" data-tab-panel="inquiries" role="tabpanel" aria-labelledby="tab-btn-inquiries">
         <div class="hub-section-card">
           <div class="hub-section-header">
             <div>
               <h3>Visitor Contact Inquiries</h3>
               <p>Review messages submitted by visitors from the Contact Us form on homepage.html.</p>
             </div>
-            <button type="button" id="admin-fb-connect-btn" class="admin-btn-secondary">Connect Cloud Sync</button>
+            <div class="d-flex gap-2 flex-wrap align-items-center">
+              <button type="button" id="admin-export-inquiries-btn" class="admin-btn-export">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export CSV</span>
+              </button>
+              <button type="button" id="admin-fb-connect-btn" class="admin-btn-secondary">Connect Cloud Sync</button>
+            </div>
           </div>
 
           <div id="admin-fb-status" style="font-size: 13px; color: #475569; margin-bottom: 14px;">
@@ -402,8 +536,10 @@
 
           <div id="admin-messages-list" class="row g-3"></div>
         </div>
+        </div>
 
         <!-- 5. Security Monitor, Honeypot Traps & Blocked IPs -->
+        <div class="admin-tab-panel" id="panel-security" data-tab-panel="security" role="tabpanel" aria-labelledby="tab-btn-security">
         <div id="admin-security-section" class="hub-section-card">
           <div class="hub-section-header">
             <div>
@@ -412,6 +548,22 @@
             </div>
             <div class="d-flex gap-2 flex-wrap align-items-center">
               <span class="hub-badge">Protection Active</span>
+              <button type="button" id="admin-export-blocked-csv-btn" class="admin-btn-export">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export Blocked IPs</span>
+              </button>
+              <button type="button" id="admin-export-logs-csv-btn" class="admin-btn-export">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export Threat Logs</span>
+              </button>
               <button type="button" id="admin-security-refresh-btn" class="admin-btn-secondary">Refresh Logs</button>
               <button type="button" id="admin-security-clear-btn" class="admin-btn-danger" style="padding: 10px 18px; border-radius: 24px;">Clear Logs</button>
             </div>
@@ -477,6 +629,7 @@
           <h4 class="security-subhead">Detailed Threat &amp; Honeypot Target Log</h4>
           <div id="admin-security-logs-list" class="security-table-wrap"></div>
         </div>
+        </div>
 
       </div>
     </div>
@@ -502,8 +655,8 @@
   <script src="/assets/js/slick-slider.js"></script>
   <script src="/assets/js/custom.js"></script>
   <script src="/assets/js/form-guard.js?v=20261215" defer></script>
-  <script src="/assets/js/site-controls.js?v=20261226" defer></script>
-  <script src="/assets/js/admin-dashboard.js?v=20261226" defer></script>
+  <script src="/assets/js/site-controls.js?v=20261227" defer></script>
+  <script src="/assets/js/admin-dashboard.js?v=20261227" defer></script>
 </body>
 
 </html>

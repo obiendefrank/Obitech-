@@ -4,9 +4,8 @@ module.exports = (req, res) => {
     return;
   }
   res.setHeader('Cache-Control', 'no-store');
-  res.status(400).json({
+  res.status(409).json({
     ok: false,
-    envConfigRequired: true,
-    error: 'Add ADMIN_EMAIL and TEAM_PASSCODE in Vercel Project Settings -> Environment Variables and redeploy to configure Team credentials.'
+    error: 'Team credentials are already configured on the server. Please sign in with your email and password.'
   });
 };

@@ -3,6 +3,11 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const multer = require('multer');
+const {
+  timingSafeStringEqual,
+  verifyBuiltInEmail,
+  verifyTeamCredentials
+} = require('./api/_team-auth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -135,10 +140,7 @@ function normalizePhone(raw) {
 }
 
 function getAuthorizedTeamEmail() {
-  const envEmail = (getEnvValue('ADMIN_EMAIL') || getEnvValue('TEAM_EMAIL')).trim().toLowerCase();
-  if (envEmail) return envEmail;
-  const data = readHubData();
-  return typeof data.teamEmail === 'string' ? data.teamEmail.trim().toLowerCase() : '';
+  return (getEnvValue('ADMIN_EMAIL') || getEnvValue('TEAM_EMAIL')).trim().toLowerCase();
 }
 
 function getConfiguredEnvPasscode() {
@@ -151,34 +153,22 @@ function getConfiguredEnvPasscode() {
 }
 
 function getPasscodeStatus() {
-  const envEmail = (getEnvValue('ADMIN_EMAIL') || getEnvValue('TEAM_EMAIL')).trim().toLowerCase();
+  const envEmail = getAuthorizedTeamEmail();
   const envPasscode = getConfiguredEnvPasscode();
   if (envEmail.length > 0 && envPasscode.length > 0) {
     return { configured: true, source: 'env', setupRequired: false };
   }
-  const data = readHubData();
-  if (
-    typeof data.teamPasscodeHash === 'string' &&
-    /^[0-9a-f]{32}:[0-9a-f]{128}$/.test(data.teamPasscodeHash) &&
-    typeof data.teamEmail === 'string' &&
-    data.teamEmail.trim().length > 0
-  ) {
-    return { configured: true, source: 'claimed', setupRequired: false };
-  }
-  return { configured: false, source: 'none', setupRequired: true };
-}
-
-function timingSafeStringEqual(a, b) {
-  const bufA = crypto.createHash('sha256').update(String(a || '')).digest();
-  const bufB = crypto.createHash('sha256').update(String(b || '')).digest();
-  return crypto.timingSafeEqual(bufA, bufB);
+  return { configured: true, source: 'builtin', setupRequired: false };
 }
 
 function verifyAdminCredentials(email) {
   const normalizedEmail = String(email || '').trim().toLowerCase();
-  const authorizedEmail = getAuthorizedTeamEmail();
-  if (!normalizedEmail || !authorizedEmail) return false;
-  return timingSafeStringEqual(normalizedEmail, authorizedEmail);
+  if (!normalizedEmail) return false;
+  const envEmail = getAuthorizedTeamEmail();
+  if (envEmail) {
+    return timingSafeStringEqual(normalizedEmail, envEmail);
+  }
+  return verifyBuiltInEmail(normalizedEmail);
 }
 
 const FIREBASE_PROJECT_ID = (() => {
@@ -1332,9 +1322,13 @@ app.post('/api/admin-auth', async (req, res) => {
   const candidatePassword =
     typeof password === 'string' ? password : typeof passcode === 'string' ? passcode : '';
 
-  const emailMatches = candidateEmail.length > 0 && verifyAdminCredentials(candidateEmail);
-  const passwordMatches = candidatePassword.length > 0 && verifyTeamPasscode(candidatePassword);
-  const authenticatedEmail = emailMatches && passwordMatches ? getAuthorizedTeamEmail() : '';
+  const authCheck = verifyTeamCredentials({
+    email: candidateEmail,
+    password: candidatePassword,
+    envEmail: getAuthorizedTeamEmail(),
+    envPassword: getConfiguredEnvPasscode()
+  });
+  const authenticatedEmail = authCheck.ok ? authCheck.email : '';
 
   if (!authenticatedEmail) {
     const prev =
@@ -1753,6 +1747,27 @@ app.delete('/api/media/:id', requireAdmin, (req, res) => {
   data.mediaResources = data.mediaResources.filter((m) => m.id !== req.params.id);
   writeHubData(data);
   return res.json({ ok: true });
+});
+
+// Block direct HTTP access to server modules, internal configs, dotfiles, and raw hub-data store
+app.use((req, res, next) => {
+  const p = String(req.path || '').toLowerCase();
+  if (
+    p.startsWith('/api/') ||
+    p.startsWith('/scripts/') ||
+    p === '/server.js' ||
+    p === '/package.json' ||
+    p === '/package-lock.json' ||
+    p === '/bun.lock' ||
+    p === '/vercel.json' ||
+    p === '/firestore.rules' ||
+    p === '/firebase-blueprint.json' ||
+    p === '/uploads/hub-data.json' ||
+    (p.startsWith('/.') && !p.startsWith('/.well-known/'))
+  ) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+  return next();
 });
 
 app.use('/uploads', express.static(UPLOADS_DIR));

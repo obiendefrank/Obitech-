@@ -7,6 +7,6 @@ module.exports = (req, res) => {
   res.status(400).json({
     ok: false,
     envConfigRequired: true,
-    error: 'Add TEAM_PASSCODE in Vercel Project Settings -> Environment Variables and redeploy to set your Team Passcode.'
+    error: 'Add ADMIN_EMAIL and TEAM_PASSCODE in Vercel Project Settings -> Environment Variables and redeploy to configure Team credentials.'
   });
 };

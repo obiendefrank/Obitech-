@@ -64,6 +64,7 @@
     const gateTitle = document.getElementById('admin-gate-title');
     const gateSubtitle = document.getElementById('admin-gate-subtitle');
     const gateForm = document.getElementById('admin-gate-form');
+    const gateEmailInput = document.getElementById('admin-gate-email');
     const gatePasscodeLabel = document.getElementById('admin-gate-passcode-label');
     const gatePasscodeInput = document.getElementById('admin-gate-passcode');
     const gatePwdToggle = document.getElementById('admin-gate-pwd-toggle');
@@ -123,22 +124,22 @@
     function applyGateMode(setupRequired, envConfigRequired) {
       isGateSetupMode = Boolean(setupRequired);
       if (isGateSetupMode) {
-        if (gateTitle) gateTitle.textContent = 'Set Up Team Passcode';
-        if (gateSubtitle) gateSubtitle.textContent = 'Create a secure Team Passcode (at least 6 characters) to protect the Team Workspace.';
-        if (gatePasscodeLabel) gatePasscodeLabel.textContent = 'New Team Passcode';
+        if (gateTitle) gateTitle.textContent = 'Set Up Team Credentials';
+        if (gateSubtitle) gateSubtitle.textContent = 'Create your team email and password (at least 6 characters) to protect the Team Workspace.';
+        if (gatePasscodeLabel) gatePasscodeLabel.textContent = 'New Password';
         if (gatePasscodeInput) {
-          gatePasscodeInput.placeholder = 'Create team passcode (min 6 characters)';
+          gatePasscodeInput.placeholder = 'Create password (min 6 characters)';
           gatePasscodeInput.setAttribute('autocomplete', 'new-password');
         }
         if (gateConfirmWrap) gateConfirmWrap.style.display = 'block';
         if (gateConfirmInput) gateConfirmInput.required = true;
-        if (gateSubmitBtn) gateSubmitBtn.textContent = 'Save Passcode & Unlock Workspace';
+        if (gateSubmitBtn) gateSubmitBtn.textContent = 'Save Credentials & Open Workspace';
       } else {
-        if (gateTitle) gateTitle.textContent = 'Team Member Verification';
-        if (gateSubtitle) gateSubtitle.textContent = 'Enter your Team Passcode to open the OBITECH-HUB Team Workspace.';
-        if (gatePasscodeLabel) gatePasscodeLabel.textContent = 'Team Passcode';
+        if (gateTitle) gateTitle.textContent = 'Team Member Sign In';
+        if (gateSubtitle) gateSubtitle.textContent = 'Enter your team email and password to open the OBITECH-HUB Team Workspace.';
+        if (gatePasscodeLabel) gatePasscodeLabel.textContent = 'Password';
         if (gatePasscodeInput) {
-          gatePasscodeInput.placeholder = 'Enter your team passcode';
+          gatePasscodeInput.placeholder = 'Enter your password';
           gatePasscodeInput.setAttribute('autocomplete', 'current-password');
         }
         if (gateConfirmWrap) gateConfirmWrap.style.display = 'none';
@@ -146,11 +147,11 @@
           gateConfirmInput.required = false;
           gateConfirmInput.value = '';
         }
-        if (gateSubmitBtn) gateSubmitBtn.textContent = 'Unlock Team Workspace';
+        if (gateSubmitBtn) gateSubmitBtn.textContent = 'Sign In to Team Workspace';
       }
       if (envConfigRequired && gateAlert) {
         gateAlert.style.color = '#dc2626';
-        gateAlert.textContent = 'Add TEAM_PASSCODE in your Vercel Project Settings -> Environment Variables and redeploy to enable passcode sign-in.';
+        gateAlert.textContent = 'Add ADMIN_EMAIL and TEAM_PASSCODE in your Vercel Project Settings -> Environment Variables and redeploy to enable sign-in.';
       }
     }
 
@@ -1124,29 +1125,37 @@
           return;
         }
 
-        const passcode = gatePasscodeInput ? gatePasscodeInput.value : '';
-        const confirmPasscode = gateConfirmInput ? gateConfirmInput.value : '';
+        const email = gateEmailInput ? gateEmailInput.value.trim().toLowerCase() : '';
+        const password = gatePasscodeInput ? gatePasscodeInput.value : '';
+        const confirmPassword = gateConfirmInput ? gateConfirmInput.value : '';
 
-        if (!passcode) {
+        if (!email || !password) {
           if (gateAlert) {
             gateAlert.style.color = '#dc2626';
-            gateAlert.textContent = 'Please enter your team passcode.';
+            gateAlert.textContent = 'Please enter both your email and password.';
           }
           return;
         }
 
         if (isGateSetupMode) {
-          if (passcode.length < 6) {
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             if (gateAlert) {
               gateAlert.style.color = '#dc2626';
-              gateAlert.textContent = 'Passcode must be at least 6 characters long.';
+              gateAlert.textContent = 'Please enter a valid email address.';
             }
             return;
           }
-          if (passcode !== confirmPasscode) {
+          if (password.length < 6) {
             if (gateAlert) {
               gateAlert.style.color = '#dc2626';
-              gateAlert.textContent = 'Passcodes do not match.';
+              gateAlert.textContent = 'Password must be at least 6 characters long.';
+            }
+            return;
+          }
+          if (password !== confirmPassword) {
+            if (gateAlert) {
+              gateAlert.style.color = '#dc2626';
+              gateAlert.textContent = 'Passwords do not match.';
             }
             return;
           }
@@ -1154,14 +1163,14 @@
 
         if (gateSubmitBtn) {
           gateSubmitBtn.disabled = true;
-          gateSubmitBtn.textContent = isGateSetupMode ? 'Saving Passcode...' : 'Verifying...';
+          gateSubmitBtn.textContent = isGateSetupMode ? 'Saving Credentials...' : 'Verifying...';
         }
 
         try {
           const endpoint = isGateSetupMode ? '/api/admin-setup' : '/api/admin-auth';
           const payload = isGateSetupMode
-            ? { passcode: passcode, confirmPasscode: confirmPasscode, website_hp: websiteHp }
-            : { passcode: passcode, website_hp: websiteHp };
+            ? { email: email, password: password, confirmPassword: confirmPassword, website_hp: websiteHp }
+            : { email: email, password: password, website_hp: websiteHp };
 
           const resp = await fetch(endpoint, {
             method: 'POST',
@@ -1185,7 +1194,7 @@
             applyGateMode(true, false);
             if (gateAlert) {
               gateAlert.style.color = '#dc2626';
-              gateAlert.textContent = data.error || 'Create your Team Passcode below first.';
+              gateAlert.textContent = data.error || 'Configure your team email and password below first.';
             }
             return;
           }

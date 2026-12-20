@@ -60,15 +60,8 @@ for (const [k, v] of Object.entries(readDotEnvMap())) {
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-// Salted scrypt verification (no plaintext credentials in source)
-const SALT = 'obitech_salt_2026_v1';
-const DEFAULT_EMAIL_HASH = 'd8c45ebcb5bc784b35fdf64c617f74eb92970795b1adb7d53722aad28d378a4b';
-const SESSION_SECRET =
-  process.env.SESSION_SECRET ||
-  crypto
-    .createHmac('sha256', SALT)
-    .update(`${DEFAULT_EMAIL_HASH}:session`)
-    .digest('hex');
+// Server-side session signing secret (reads SESSION_SECRET env var, otherwise random in-memory key)
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 function hasHackingScript(value) {
   const str = String(value || '');
@@ -141,21 +134,51 @@ function normalizePhone(raw) {
   return digits ? `+${digits}` : '';
 }
 
-function safeHashMatch(input, targetHashHex) {
-  const derived = crypto.scryptSync(String(input || ''), SALT, 32);
-  const expected = Buffer.from(targetHashHex, 'hex');
-  return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+function getAuthorizedTeamEmail() {
+  const envEmail = (getEnvValue('ADMIN_EMAIL') || getEnvValue('TEAM_EMAIL')).trim().toLowerCase();
+  if (envEmail) return envEmail;
+  const data = readHubData();
+  return typeof data.teamEmail === 'string' ? data.teamEmail.trim().toLowerCase() : '';
+}
+
+function getConfiguredEnvPasscode() {
+  return (
+    getEnvValue('TEAM_PASSCODE') ||
+    getEnvValue('ADMIN_PASSCODE') ||
+    getEnvValue('PASSCODE') ||
+    ''
+  );
+}
+
+function getPasscodeStatus() {
+  const envEmail = (getEnvValue('ADMIN_EMAIL') || getEnvValue('TEAM_EMAIL')).trim().toLowerCase();
+  const envPasscode = getConfiguredEnvPasscode();
+  if (envEmail.length > 0 && envPasscode.length > 0) {
+    return { configured: true, source: 'env', setupRequired: false };
+  }
+  const data = readHubData();
+  if (
+    typeof data.teamPasscodeHash === 'string' &&
+    /^[0-9a-f]{32}:[0-9a-f]{128}$/.test(data.teamPasscodeHash) &&
+    typeof data.teamEmail === 'string' &&
+    data.teamEmail.trim().length > 0
+  ) {
+    return { configured: true, source: 'claimed', setupRequired: false };
+  }
+  return { configured: false, source: 'none', setupRequired: true };
+}
+
+function timingSafeStringEqual(a, b) {
+  const bufA = crypto.createHash('sha256').update(String(a || '')).digest();
+  const bufB = crypto.createHash('sha256').update(String(b || '')).digest();
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 function verifyAdminCredentials(email) {
   const normalizedEmail = String(email || '').trim().toLowerCase();
-  if (!normalizedEmail) return false;
-
-  const envEmail = process.env.ADMIN_EMAIL ? process.env.ADMIN_EMAIL.trim().toLowerCase() : '';
-  return envEmail
-    ? normalizedEmail.length === envEmail.length &&
-        crypto.timingSafeEqual(Buffer.from(normalizedEmail), Buffer.from(envEmail))
-    : safeHashMatch(normalizedEmail, DEFAULT_EMAIL_HASH);
+  const authorizedEmail = getAuthorizedTeamEmail();
+  if (!normalizedEmail || !authorizedEmail) return false;
+  return timingSafeStringEqual(normalizedEmail, authorizedEmail);
 }
 
 const FIREBASE_PROJECT_ID = (() => {
@@ -243,38 +266,6 @@ async function verifyFirebaseIdToken(idToken) {
     uid: payload.sub,
     email: payload.email.trim().toLowerCase()
   };
-}
-
-function getAuthorizedTeamEmail() {
-  const email = getEnvValue('ADMIN_EMAIL').trim().toLowerCase();
-  return email || 'team@obitech-hub';
-}
-
-function getConfiguredEnvPasscode() {
-  return (
-    getEnvValue('TEAM_PASSCODE') ||
-    getEnvValue('ADMIN_PASSCODE') ||
-    getEnvValue('PASSCODE') ||
-    ''
-  );
-}
-
-function getPasscodeStatus() {
-  const envPasscode = getConfiguredEnvPasscode();
-  if (envPasscode.length > 0) {
-    return { configured: true, source: 'env', setupRequired: false };
-  }
-  const data = readHubData();
-  if (typeof data.teamPasscodeHash === 'string' && /^[0-9a-f]{32}:[0-9a-f]{128}$/.test(data.teamPasscodeHash)) {
-    return { configured: true, source: 'claimed', setupRequired: false };
-  }
-  return { configured: false, source: 'none', setupRequired: true };
-}
-
-function timingSafeStringEqual(a, b) {
-  const bufA = crypto.createHash('sha256').update(String(a || '')).digest();
-  const bufB = crypto.createHash('sha256').update(String(b || '')).digest();
-  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 function verifyTeamPasscode(inputPasscode) {
@@ -633,6 +624,7 @@ function readHubData() {
     : DEFAULT_SERVICES.filter((s) => !deletedSet.has(s.id)).map((s) => ({ ...s }));
 
   return {
+    teamEmail: typeof raw.teamEmail === 'string' ? raw.teamEmail.trim().toLowerCase() : '',
     teamPasscodeHash: typeof raw.teamPasscodeHash === 'string' ? raw.teamPasscodeHash : '',
     certificates: Array.isArray(raw.certificates) ? raw.certificates : [],
     newsItems: Array.isArray(raw.newsItems) ? raw.newsItems : [],
@@ -1225,10 +1217,10 @@ app.get(['/videos', '/videos/', '/videos.html'], (req, res) => {
   res.type('html').send(renderDataHubVariant('videos'));
 });
 
-// One-time Team Passcode setup when TEAM_PASSCODE env var is not configured
+// One-time Team Credentials setup when ADMIN_EMAIL and TEAM_PASSCODE env vars are not configured
 app.post('/api/admin-setup', (req, res) => {
   const clientIp = getClientIp(req);
-  const { passcode, confirmPasscode, website_hp } = req.body || {};
+  const { email, password, passcode, confirmPasscode, confirmPassword, website_hp } = req.body || {};
 
   if (website_hp && String(website_hp).trim().length > 0) {
     recordSecurityEvent({
@@ -1239,7 +1231,7 @@ app.post('/api/admin-setup', (req, res) => {
       outcome: 'Blocked (Unsuccessful)',
       succeeded: false,
       userAgent: req.headers['user-agent'] || '',
-      detail: 'Hidden bot trap field filled on Team passcode setup',
+      detail: 'Hidden bot trap field filled on Team credentials setup',
       shouldBlock: true,
       blockReason: 'Bot honeypot triggered on Team setup'
     });
@@ -1250,33 +1242,38 @@ app.post('/api/admin-setup', (req, res) => {
   if (!status.setupRequired) {
     return res.status(409).json({
       ok: false,
-      error: 'Team passcode is already configured. Please sign in with your passcode.'
+      error: 'Team credentials are already configured. Please sign in with your email and password.'
     });
   }
 
-  const rawPasscode = String(passcode || '');
-  const rawConfirm = String(confirmPasscode || '');
+  const rawEmail = String(email || '').trim().toLowerCase();
+  const rawPasscode = String(password !== undefined ? password : passcode || '');
+  const rawConfirm = String(confirmPassword !== undefined ? confirmPassword : confirmPasscode || '');
+
+  if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) || rawEmail.length > 180) {
+    return res.status(400).json({ ok: false, error: 'Please enter a valid email address.' });
+  }
   if (rawPasscode.length < 6 || rawPasscode.length > 128) {
-    return res.status(400).json({ ok: false, error: 'Passcode must be between 6 and 128 characters.' });
+    return res.status(400).json({ ok: false, error: 'Password must be between 6 and 128 characters.' });
   }
   if (rawPasscode !== rawConfirm) {
-    return res.status(400).json({ ok: false, error: 'Passcodes do not match.' });
+    return res.status(400).json({ ok: false, error: 'Passwords do not match.' });
   }
-  if (hasHackingScript(rawPasscode)) {
-    return res.status(400).json({ ok: false, error: 'Unsupported characters in passcode.' });
+  if (hasHackingScript(rawEmail) || hasHackingScript(rawPasscode)) {
+    return res.status(400).json({ ok: false, error: 'Unsupported characters in credentials.' });
   }
 
   const salt = crypto.randomBytes(16).toString('hex');
   const hashHex = crypto.scryptSync(rawPasscode, salt, 64).toString('hex');
   const data = readHubData();
-  if (typeof data.teamPasscodeHash === 'string' && data.teamPasscodeHash.length > 0) {
-    return res.status(409).json({ ok: false, error: 'Team passcode is already configured.' });
+  if (typeof data.teamPasscodeHash === 'string' && data.teamPasscodeHash.length > 0 && data.teamEmail) {
+    return res.status(409).json({ ok: false, error: 'Team credentials are already configured.' });
   }
+  data.teamEmail = rawEmail;
   data.teamPasscodeHash = `${salt}:${hashHex}`;
   writeHubData(data);
 
-  const adminEmail = getAuthorizedTeamEmail();
-  const token = signAdminToken(adminEmail);
+  const token = signAdminToken(rawEmail);
   const proto = String(req.headers['x-forwarded-proto'] || '')
     .split(',')[0]
     .trim()
@@ -1287,13 +1284,13 @@ app.post('/api/admin-setup', (req, res) => {
     : 'HttpOnly; SameSite=Lax; Path=/; Max-Age=43200';
   res.setHeader('Set-Cookie', `obitech_admin_session=${token}; ${cookieFlags}`);
   res.setHeader('Cache-Control', 'no-store');
-  return res.json({ ok: true, isAdmin: true, email: adminEmail, token, redirect: '/team-workspace' });
+  return res.json({ ok: true, isAdmin: true, email: rawEmail, token, redirect: '/team-workspace' });
 });
 
-// Team auth verification (Team Passcode or verified Google Firebase ID Token)
+// Team auth verification (requires BOTH email and password to match server credentials)
 app.post('/api/admin-auth', async (req, res) => {
   const clientIp = getClientIp(req);
-  const { passcode, idToken, website_hp } = req.body || {};
+  const { email, password, passcode, website_hp } = req.body || {};
 
   if (website_hp && String(website_hp).trim().length > 0) {
     recordSecurityEvent({
@@ -1321,36 +1318,23 @@ app.post('/api/admin-auth', async (req, res) => {
     });
   }
 
-  let authenticatedEmail = '';
-
-  if (typeof passcode === 'string' && passcode.length > 0) {
-    const status = getPasscodeStatus();
-    if (status.setupRequired) {
-      return res.status(409).json({
-        ok: false,
-        isAdmin: false,
-        setupRequired: true,
-        error: 'Team passcode has not been set yet. Create your Team Passcode first.'
-      });
-    }
-    if (verifyTeamPasscode(passcode)) {
-      authenticatedEmail = getAuthorizedTeamEmail();
-    }
-  } else if (typeof idToken === 'string' && idToken.length > 0) {
-    try {
-      const verifiedUser = await verifyFirebaseIdToken(idToken);
-      if (verifiedUser && verifyAdminCredentials(verifiedUser.email)) {
-        authenticatedEmail = verifiedUser.email;
-      }
-    } catch (err) {
-      console.error('Firebase ID token verification error:', err);
-      return res.status(503).json({
-        ok: false,
-        isAdmin: false,
-        error: 'Unable to verify Google Sign-In right now. Please sign in with your Team Passcode.'
-      });
-    }
+  const status = getPasscodeStatus();
+  if (status.setupRequired) {
+    return res.status(409).json({
+      ok: false,
+      isAdmin: false,
+      setupRequired: true,
+      error: 'Team credentials have not been set yet. Configure them first.'
+    });
   }
+
+  const candidateEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const candidatePassword =
+    typeof password === 'string' ? password : typeof passcode === 'string' ? passcode : '';
+
+  const emailMatches = candidateEmail.length > 0 && verifyAdminCredentials(candidateEmail);
+  const passwordMatches = candidatePassword.length > 0 && verifyTeamPasscode(candidatePassword);
+  const authenticatedEmail = emailMatches && passwordMatches ? getAuthorizedTeamEmail() : '';
 
   if (!authenticatedEmail) {
     const prev =
@@ -1379,7 +1363,7 @@ app.post('/api/admin-auth', async (req, res) => {
       isAdmin: false,
       error: exceededBruteForce
         ? 'Too many failed sign-in attempts. Your IP has been temporarily restricted.'
-        : 'Incorrect team passcode.'
+        : 'Invalid email or password.'
     });
   }
 
@@ -1463,7 +1447,7 @@ app.post('/api/register', (req, res) => {
     });
     return res.status(400).json({ error: 'Unsafe characters detected in form input.' });
   }
-  if (safeHashMatch(normalizedEmail, DEFAULT_EMAIL_HASH)) {
+  if (verifyAdminCredentials(normalizedEmail)) {
     return res.status(403).json({ error: 'Reserved team account requires valid team credentials.' });
   }
   const data = readHubData();

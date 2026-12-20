@@ -119,7 +119,7 @@
       '    </div>',
       '    <div>',
       '      <h3 id="team-modal-title">Team Member Sign In</h3>',
-      '      <p id="team-modal-subtitle">Enter your Team Passcode to open the Team Workspace.</p>',
+      '      <p id="team-modal-subtitle">Enter your team email and password to open the Team Workspace.</p>',
       '    </div>',
       '  </div>',
       '  <div id="team-modal-alert" class="auth-alert" role="alert"><span class="alert-text"></span></div>',
@@ -129,10 +129,14 @@
       '      <input type="text" id="team-website-hp" name="website_hp" tabindex="-1" autocomplete="off">',
       '    </div>',
       '    <div class="auth-field-group">',
-      '      <label for="team-signin-passcode" id="team-passcode-label" class="auth-field-label">Team Passcode</label>',
+      '      <label for="team-signin-email" class="auth-field-label">Email</label>',
+      '      <input type="email" id="team-signin-email" placeholder="Enter your team email" autocomplete="username" required>',
+      '    </div>',
+      '    <div class="auth-field-group">',
+      '      <label for="team-signin-passcode" id="team-passcode-label" class="auth-field-label">Password</label>',
       '      <div class="auth-pwd-wrap">',
-      '        <input type="password" id="team-signin-passcode" placeholder="Enter your team passcode" autocomplete="current-password" required>',
-      '        <button type="button" id="team-pwd-toggle" class="auth-pwd-toggle" aria-label="Show passcode">',
+      '        <input type="password" id="team-signin-passcode" placeholder="Enter your password" autocomplete="current-password" required>',
+      '        <button type="button" id="team-pwd-toggle" class="auth-pwd-toggle" aria-label="Show password">',
       '          <svg class="icon-eye" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
       '            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>',
       '            <circle cx="12" cy="12" r="3"></circle>',
@@ -145,8 +149,8 @@
       '      </div>',
       '    </div>',
       '    <div id="team-confirm-group" class="auth-field-group" style="display: none;">',
-      '      <label for="team-signin-confirm" class="auth-field-label">Confirm Team Passcode</label>',
-      '      <input type="password" id="team-signin-confirm" placeholder="Re-enter new team passcode (min 6 chars)" autocomplete="new-password">',
+      '      <label for="team-signin-confirm" class="auth-field-label">Confirm Password</label>',
+      '      <input type="password" id="team-signin-confirm" placeholder="Re-enter password (min 6 chars)" autocomplete="new-password">',
       '    </div>',
       '    <button type="submit" id="team-signin-submit" class="auth-submit-btn">',
       '      <svg class="btn-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">',
@@ -171,6 +175,7 @@
     const modalSubtitle = document.getElementById('team-modal-subtitle');
     const alertBox = document.getElementById('team-modal-alert');
     const form = document.getElementById('team-signin-form');
+    const emailInput = document.getElementById('team-signin-email');
     const passcodeLabel = document.getElementById('team-passcode-label');
     const passcodeInput = document.getElementById('team-signin-passcode');
     const pwdToggle = document.getElementById('team-pwd-toggle');
@@ -198,22 +203,22 @@
     function applyModalMode(setupRequired, envConfigRequired) {
       isSetupMode = Boolean(setupRequired);
       if (isSetupMode) {
-        if (modalTitle) modalTitle.textContent = 'Set Up Team Passcode';
-        if (modalSubtitle) modalSubtitle.textContent = 'Create a secure Team Passcode (at least 6 characters) to protect the Team Workspace.';
-        if (passcodeLabel) passcodeLabel.textContent = 'New Team Passcode';
+        if (modalTitle) modalTitle.textContent = 'Set Up Team Credentials';
+        if (modalSubtitle) modalSubtitle.textContent = 'Create your team email and password (at least 6 characters) to protect the Team Workspace.';
+        if (passcodeLabel) passcodeLabel.textContent = 'New Password';
         if (passcodeInput) {
-          passcodeInput.placeholder = 'Create team passcode (min 6 characters)';
+          passcodeInput.placeholder = 'Create password (min 6 characters)';
           passcodeInput.setAttribute('autocomplete', 'new-password');
         }
         if (confirmGroup) confirmGroup.style.display = 'block';
         if (confirmInput) confirmInput.required = true;
-        if (submitLabel) submitLabel.textContent = 'Save Passcode & Open Workspace';
+        if (submitLabel) submitLabel.textContent = 'Save Credentials & Open Workspace';
       } else {
         if (modalTitle) modalTitle.textContent = 'Team Member Sign In';
-        if (modalSubtitle) modalSubtitle.textContent = 'Enter your Team Passcode to open the Team Workspace.';
-        if (passcodeLabel) passcodeLabel.textContent = 'Team Passcode';
+        if (modalSubtitle) modalSubtitle.textContent = 'Enter your team email and password to open the Team Workspace.';
+        if (passcodeLabel) passcodeLabel.textContent = 'Password';
         if (passcodeInput) {
-          passcodeInput.placeholder = 'Enter your team passcode';
+          passcodeInput.placeholder = 'Enter your password';
           passcodeInput.setAttribute('autocomplete', 'current-password');
         }
         if (confirmGroup) confirmGroup.style.display = 'none';
@@ -224,7 +229,7 @@
         if (submitLabel) submitLabel.textContent = 'Sign In to Team Workspace';
       }
       if (envConfigRequired) {
-        showTeamAlert('Add TEAM_PASSCODE in your Vercel Project Settings -> Environment Variables and redeploy to enable passcode sign-in.', true);
+        showTeamAlert('Add ADMIN_EMAIL and TEAM_PASSCODE in your Vercel Project Settings -> Environment Variables and redeploy to enable sign-in.', true);
       }
     }
 
@@ -273,7 +278,7 @@
       }
       modal.classList.add('is-open');
       modal.setAttribute('aria-hidden', 'false');
-      if (passcodeInput) passcodeInput.focus();
+      if (emailInput) emailInput.focus();
       refreshModalSessionState();
     }
 
@@ -316,21 +321,26 @@
           return;
         }
 
-        const passcode = String(passcodeInput ? passcodeInput.value : '');
-        const confirmPasscode = String(confirmInput ? confirmInput.value : '');
+        const email = emailInput ? emailInput.value.trim().toLowerCase() : '';
+        const password = String(passcodeInput ? passcodeInput.value : '');
+        const confirmPassword = String(confirmInput ? confirmInput.value : '');
 
-        if (!passcode) {
-          showTeamAlert('Please enter your team passcode.', true);
+        if (!email || !password) {
+          showTeamAlert('Please enter both your email and password.', true);
           return;
         }
 
         if (isSetupMode) {
-          if (passcode.length < 6) {
-            showTeamAlert('Passcode must be at least 6 characters long.', true);
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showTeamAlert('Please enter a valid email address.', true);
             return;
           }
-          if (passcode !== confirmPasscode) {
-            showTeamAlert('Passcodes do not match.', true);
+          if (password.length < 6) {
+            showTeamAlert('Password must be at least 6 characters long.', true);
+            return;
+          }
+          if (password !== confirmPassword) {
+            showTeamAlert('Passwords do not match.', true);
             return;
           }
         }
@@ -343,8 +353,8 @@
         try {
           const endpoint = isSetupMode ? '/api/admin-setup' : '/api/admin-auth';
           const payload = isSetupMode
-            ? { passcode: passcode, confirmPasscode: confirmPasscode, website_hp: websiteHp }
-            : { passcode: passcode, website_hp: websiteHp };
+            ? { email: email, password: password, confirmPassword: confirmPassword, website_hp: websiteHp }
+            : { email: email, password: password, website_hp: websiteHp };
 
           const resp = await fetch(endpoint, {
             method: 'POST',
@@ -366,7 +376,7 @@
 
           if (data.setupRequired && !isSetupMode) {
             applyModalMode(true, false);
-            showTeamAlert(data.error || 'Create your Team Passcode below to get started.', true);
+            showTeamAlert(data.error || 'Configure your team email and password below to get started.', true);
             return;
           }
 

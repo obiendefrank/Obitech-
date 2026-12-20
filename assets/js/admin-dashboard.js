@@ -307,9 +307,24 @@
       }
     }
 
+    async function fetchWithAuthFallback(endpoints, options) {
+      let lastErr = null;
+      for (let i = 0; i < endpoints.length; i += 1) {
+        try {
+          return await fetch(endpoints[i], options);
+        } catch (err) {
+          lastErr = err;
+          if (i < endpoints.length - 1) {
+            await new Promise((resolve) => setTimeout(resolve, 350));
+          }
+        }
+      }
+      throw lastErr || new Error('Failed to fetch');
+    }
+
     async function checkSession() {
       try {
-        const resp = await fetch('/api/admin-session', {
+        const resp = await fetchWithAuthFallback(['/api/team-session', '/api/admin-session'], {
           headers: buildAuthHeaders(),
           credentials: 'same-origin',
           cache: 'no-store'
@@ -322,7 +337,11 @@
               idLabel.textContent = 'Signed in as ' + d.email;
             }
             setGateState(true);
-            await refreshAll();
+            try {
+              await refreshAll();
+            } catch (refreshErr) {
+              console.warn('Workspace refresh notice:', refreshErr);
+            }
             return true;
           }
           if (d) {
@@ -1356,19 +1375,22 @@
           gateSubmitBtn.textContent = isGateSetupMode ? 'Saving Credentials...' : 'Verifying...';
         }
 
+        let authSucceeded = false;
         try {
-          const endpoint = isGateSetupMode ? '/api/admin-setup' : '/api/admin-auth';
+          const endpoints = isGateSetupMode
+            ? ['/api/admin-setup']
+            : ['/api/team-signin', '/api/admin-auth'];
           const payload = isGateSetupMode
             ? { email: email, password: password, confirmPassword: confirmPassword, website_hp: websiteHp }
             : { email: email, password: password, website_hp: websiteHp };
 
-          const resp = await fetch(endpoint, {
+          const resp = await fetchWithAuthFallback(endpoints, {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest'
+              'Content-Type': 'application/json'
             },
             credentials: 'same-origin',
+            cache: 'no-store',
             body: JSON.stringify(payload)
           });
 
@@ -1402,18 +1424,28 @@
           if (idLabel && data.email) {
             idLabel.textContent = 'Signed in as ' + String(data.email).toLowerCase();
           }
-          setGateState(true);
-          await refreshAll();
+          authSucceeded = true;
         } catch (err) {
           if (gateAlert) {
             gateAlert.style.color = '#dc2626';
             gateAlert.textContent =
-              'Unable to reach authentication server' + (err && err.message ? ' (' + err.message + ')' : '') + '.';
+              'Unable to reach authentication server' +
+              (err && err.message ? ' (' + err.message + ')' : '') +
+              '. Please refresh the page, check your connection, or disable any browser blocker for this site and try again.';
           }
         } finally {
           if (gateSubmitBtn) {
             gateSubmitBtn.disabled = false;
             gateSubmitBtn.textContent = isGateSetupMode ? 'Save Credentials & Open Workspace' : 'Sign In to Team Workspace';
+          }
+        }
+
+        if (authSucceeded) {
+          setGateState(true);
+          try {
+            await refreshAll();
+          } catch (refreshErr) {
+            console.warn('Workspace refresh notice:', refreshErr);
           }
         }
       });
@@ -1422,7 +1454,7 @@
     if (logoutBtn) {
       logoutBtn.addEventListener('click', async function () {
         try {
-          await fetch('/api/admin-logout', {
+          await fetchWithAuthFallback(['/api/team-logout', '/api/admin-logout'], {
             method: 'POST',
             headers: buildAuthHeaders(),
             credentials: 'same-origin'

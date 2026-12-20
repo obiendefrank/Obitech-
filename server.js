@@ -705,7 +705,16 @@ function isTeamBypassPath(reqPath) {
   ) {
     return true;
   }
-  if (reqPath === '/api/admin-auth' || reqPath === '/api/admin-session' || reqPath === '/api/admin-logout') return true;
+  if (
+    reqPath === '/api/admin-auth' ||
+    reqPath === '/api/admin-session' ||
+    reqPath === '/api/admin-logout' ||
+    reqPath === '/api/team-signin' ||
+    reqPath === '/api/team-session' ||
+    reqPath === '/api/team-logout'
+  ) {
+    return true;
+  }
   if (reqPath.startsWith('/assets/') || reqPath.startsWith('/vendor/')) return true;
   if (
     reqPath === '/style.css' ||
@@ -1277,15 +1286,36 @@ app.post('/api/admin-setup', (req, res) => {
   return res.json({ ok: true, isAdmin: true, email: rawEmail, token, redirect: '/team-workspace' });
 });
 
+// Auth preflight handler (prevents 404 on CORS OPTIONS checks from strict browsers/proxies)
+function handleAuthPreflight(req, res) {
+  const origin = req.headers.origin;
+  const rawHost = req.headers['x-forwarded-host'] || req.headers.host || '';
+  const host = String(rawHost).split(',')[0].trim();
+  if (origin) {
+    try {
+      if (new URL(origin).host === host) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Access-Control-Allow-Credentials', 'true');
+        res.setHeader('Vary', 'Origin');
+      }
+    } catch {
+      // Ignore invalid origin header
+    }
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  return res.status(204).end();
+}
+
 // Team auth verification (requires BOTH email and password to match server credentials)
-app.post('/api/admin-auth', async (req, res) => {
+function handleAdminAuth(req, res) {
   const clientIp = getClientIp(req);
   const { email, password, passcode, website_hp } = req.body || {};
 
   if (website_hp && String(website_hp).trim().length > 0) {
     recordSecurityEvent({
       ip: clientIp,
-      target: '/api/admin-auth (Honeypot)',
+      target: `${req.path} (Honeypot)`,
       method: 'POST',
       category: 'Bot Honeypot Field',
       outcome: 'Blocked (Unsuccessful)',
@@ -1341,7 +1371,7 @@ app.post('/api/admin-auth', async (req, res) => {
     const exceededBruteForce = prev.count >= AUTH_MAX_FAILURES;
     recordSecurityEvent({
       ip: clientIp,
-      target: '/api/admin-auth (Team Sign-In)',
+      target: `${req.path} (Team Sign-In)`,
       method: 'POST',
       category: exceededBruteForce ? 'Auth Brute-Force' : 'Failed Team Sign-In',
       outcome: exceededBruteForce ? 'Blocked (Unsuccessful)' : 'Denied (Unsuccessful)',
@@ -1374,9 +1404,9 @@ app.post('/api/admin-auth', async (req, res) => {
   res.setHeader('Set-Cookie', `obitech_admin_session=${token}; ${cookieFlags}`);
   res.setHeader('Cache-Control', 'no-store');
   return res.json({ ok: true, isAdmin: true, email: authenticatedEmail, token, redirect: '/team-workspace' });
-});
+}
 
-app.get('/api/admin-session', (req, res) => {
+function handleAdminSession(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const authHeader = req.headers.authorization || '';
   const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
@@ -1387,9 +1417,9 @@ app.get('/api/admin-session', (req, res) => {
     return res.json({ authenticated: false, setupRequired: status.setupRequired });
   }
   return res.json({ authenticated: true, email: session.email, setupRequired: status.setupRequired });
-});
+}
 
-app.post('/api/admin-logout', (req, res) => {
+function handleAdminLogout(req, res) {
   const proto = String(req.headers['x-forwarded-proto'] || '')
     .split(',')[0]
     .trim()
@@ -1401,7 +1431,15 @@ app.post('/api/admin-logout', (req, res) => {
   res.setHeader('Set-Cookie', `obitech_admin_session=; ${cookieFlags}`);
   res.setHeader('Cache-Control', 'no-store');
   return res.json({ ok: true });
-});
+}
+
+app.options(
+  ['/api/admin-auth', '/api/admin-session', '/api/admin-logout', '/api/admin-setup', '/api/team-signin', '/api/team-session', '/api/team-logout'],
+  handleAuthPreflight
+);
+app.post(['/api/admin-auth', '/api/team-signin'], handleAdminAuth);
+app.get(['/api/admin-session', '/api/team-session'], handleAdminSession);
+app.post(['/api/admin-logout', '/api/team-logout'], handleAdminLogout);
 
 // Standard non-team user registration fallback
 app.post('/api/register', (req, res) => {
@@ -1779,6 +1817,17 @@ app.use(express.static(ROOT_DIR, {
 
 app.use((req, res) => {
   res.status(404).sendFile(path.join(ROOT_DIR, 'index.html'));
+});
+
+app.use((err, req, res, _next) => {
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ ok: false, error: 'Invalid JSON request payload.' });
+  }
+  console.error('Server error:', err && err.message ? err.message : err);
+  if (req && String(req.path || '').startsWith('/api/')) {
+    return res.status(500).json({ ok: false, error: 'Internal server error.' });
+  }
+  return res.status(500).send('Internal server error');
 });
 
 app.listen(PORT, HOST, () => {

@@ -13,6 +13,11 @@ function parseCookies(req) {
 }
 
 module.exports = (req, res) => {
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Allow', 'GET, OPTIONS');
+    res.status(204).end();
+    return;
+  }
   res.setHeader('Cache-Control', 'no-store');
   const authHeader = (req.headers && req.headers.authorization) || '';
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';

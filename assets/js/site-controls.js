@@ -233,16 +233,31 @@
       }
     }
 
+    async function fetchWithAuthFallback(endpoints, options) {
+      let lastErr = null;
+      for (let i = 0; i < endpoints.length; i += 1) {
+        try {
+          return await fetch(endpoints[i], options);
+        } catch (err) {
+          lastErr = err;
+          if (i < endpoints.length - 1) {
+            await new Promise(function (resolve) { setTimeout(resolve, 350); });
+          }
+        }
+      }
+      throw lastErr || new Error('Failed to fetch');
+    }
+
     async function refreshModalSessionState() {
       try {
-        const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+        const headers = {};
         try {
           const existingToken = sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
           if (existingToken) headers.Authorization = 'Bearer ' + existingToken;
         } catch {
           // Ignore storage restrictions
         }
-        const resp = await fetch('/api/admin-session', {
+        const resp = await fetchWithAuthFallback(['/api/team-session', '/api/admin-session'], {
           headers: headers,
           credentials: 'same-origin',
           cache: 'no-store'
@@ -351,18 +366,20 @@
         }
 
         try {
-          const endpoint = isSetupMode ? '/api/admin-setup' : '/api/admin-auth';
+          const endpoints = isSetupMode
+            ? ['/api/admin-setup']
+            : ['/api/team-signin', '/api/admin-auth'];
           const payload = isSetupMode
             ? { email: email, password: password, confirmPassword: confirmPassword, website_hp: websiteHp }
             : { email: email, password: password, website_hp: websiteHp };
 
-          const resp = await fetch(endpoint, {
+          const resp = await fetchWithAuthFallback(endpoints, {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest'
+              'Content-Type': 'application/json'
             },
             credentials: 'same-origin',
+            cache: 'no-store',
             body: JSON.stringify(payload)
           });
 
@@ -401,7 +418,9 @@
           window.location.assign(targetUrl);
         } catch (err) {
           showTeamAlert(
-            'Unable to reach authentication server' + (err && err.message ? ' (' + err.message + ')' : '') + '.',
+            'Unable to reach authentication server' +
+              (err && err.message ? ' (' + err.message + ')' : '') +
+              '. Please refresh the page, check your connection, or disable any browser blocker for this site and try again.',
             true
           );
         } finally {

@@ -266,14 +266,14 @@
         const data = await resp.json().catch(function () { return null; });
         if (!data) return;
         if (data.authenticated) {
-          showTeamAlert('Active Team session detected! Opening Team Workspace...', false);
+          showTeamAlert('Active Team session detected! Opening Admin Dashboard...', false);
           let token = '';
           try {
             token = sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
           } catch {
             token = '';
           }
-          const targetUrl = token ? '/team-workspace#team_auth=' + encodeURIComponent(token) : '/team-workspace';
+          const targetUrl = token ? '/admin.html#team_auth=' + encodeURIComponent(token) : '/admin.html';
           window.location.assign(targetUrl);
           return;
         }
@@ -410,11 +410,11 @@
             }
           }
 
-          showTeamAlert('Verified! Redirecting to Team Workspace...', false);
-          const baseRedirect = data.redirect || '/team-workspace';
+          showTeamAlert('Verified! Redirecting to Admin Dashboard...', false);
+          const ADMIN_DASHBOARD_PATH = '/admin.html';
           const targetUrl = data.token
-            ? baseRedirect + '#team_auth=' + encodeURIComponent(data.token)
-            : baseRedirect;
+            ? ADMIN_DASHBOARD_PATH + '#team_auth=' + encodeURIComponent(data.token)
+            : ADMIN_DASHBOARD_PATH;
           window.location.assign(targetUrl);
         } catch (err) {
           showTeamAlert(

@@ -1283,7 +1283,7 @@ app.post('/api/admin-setup', (req, res) => {
     : 'HttpOnly; SameSite=Lax; Path=/; Max-Age=43200';
   res.setHeader('Set-Cookie', `obitech_admin_session=${token}; ${cookieFlags}`);
   res.setHeader('Cache-Control', 'no-store');
-  return res.json({ ok: true, isAdmin: true, email: rawEmail, token, redirect: '/team-workspace' });
+  return res.json({ ok: true, isAdmin: true, email: rawEmail, token, redirect: '/admin.html' });
 });
 
 // Auth preflight handler (prevents 404 on CORS OPTIONS checks from strict browsers/proxies)
@@ -1403,7 +1403,7 @@ function handleAdminAuth(req, res) {
     : 'HttpOnly; SameSite=Lax; Path=/; Max-Age=43200';
   res.setHeader('Set-Cookie', `obitech_admin_session=${token}; ${cookieFlags}`);
   res.setHeader('Cache-Control', 'no-store');
-  return res.json({ ok: true, isAdmin: true, email: authenticatedEmail, token, redirect: '/team-workspace' });
+  return res.json({ ok: true, isAdmin: true, email: authenticatedEmail, token, redirect: '/admin.html' });
 }
 
 function handleAdminSession(req, res) {

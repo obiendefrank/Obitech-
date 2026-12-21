@@ -338,6 +338,14 @@
             }
             setGateState(true);
             try {
+              if (window.location.pathname !== '/admin.html' && window.history && typeof window.history.replaceState === 'function') {
+                const currentHash = window.location.hash || '#tab=overview';
+                window.history.replaceState(null, '', '/admin.html' + currentHash);
+              }
+            } catch {
+              // Ignore history errors
+            }
+            try {
               await refreshAll();
             } catch (refreshErr) {
               console.warn('Workspace refresh notice:', refreshErr);
@@ -1442,6 +1450,14 @@
 
         if (authSucceeded) {
           setGateState(true);
+          activateTab('overview', false);
+          try {
+            if (window.history && typeof window.history.replaceState === 'function') {
+              window.history.replaceState(null, '', '/admin.html#tab=overview');
+            }
+          } catch {
+            // Ignore history errors
+          }
           try {
             await refreshAll();
           } catch (refreshErr) {

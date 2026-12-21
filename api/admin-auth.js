@@ -61,6 +61,6 @@ module.exports = async (req, res) => {
     isAdmin: true,
     email: result.email,
     token,
-    redirect: '/team-workspace'
+    redirect: '/admin.html'
   });
 };

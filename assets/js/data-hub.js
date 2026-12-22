@@ -346,53 +346,77 @@
       return out;
     }
 
-    async function loadAllData() {
-      const serverCerts = [];
-      const serverNews = [];
-      const serverMedia = [];
-
+    async function fetchWithTimeout(url, options, timeoutMs) {
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs || 6000) : null;
       try {
-        const resp = await fetch('/api/hub-data');
-        if (resp.ok) {
-          const d = await resp.json();
-          if (Array.isArray(d.certificates)) serverCerts.push(...d.certificates);
-          if (Array.isArray(d.newsItems)) serverNews.push(...d.newsItems);
-          if (Array.isArray(d.mediaResources)) serverMedia.push(...d.mediaResources);
-        }
-      } catch {
-        // Express backend optional on static Vercel deploy
+        return await fetch(url, Object.assign({}, options || {}, controller ? { signal: controller.signal } : {}));
+      } finally {
+        if (timer) clearTimeout(timer);
       }
+    }
 
-      const fsCerts = [];
-      const fsNews = [];
-      const fsMedia = [];
-
-      try {
-        const fb = await import('/assets/js/firebase-client.js');
-        const { db } = await fb.initFirebase();
-        const [certSnap, newsSnap, mediaSnap] = await Promise.all([
-          fb.getDocs(fb.query(fb.collection(db, 'certificates'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
-          fb.getDocs(fb.query(fb.collection(db, 'newsItems'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
-          fb.getDocs(fb.query(fb.collection(db, 'mediaResources'), fb.orderBy('createdAt', 'desc'), fb.limit(50)))
-        ]);
-        certSnap.forEach((docSnap) => fsCerts.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
-        newsSnap.forEach((docSnap) => fsNews.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
-        mediaSnap.forEach((docSnap) => fsMedia.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
-      } catch {
-        // Graceful fallback when Firestore collections are empty or offline
-      }
-
-      const mergedCerts = dedupeByIdOrTitle([...fsCerts, ...serverCerts]);
-      certificates = mergedCerts;
-
+    function applyMergedHubData(fsCerts, serverCerts, fsNews, serverNews, fsMedia, serverMedia) {
+      certificates = dedupeByIdOrTitle([...fsCerts, ...serverCerts]);
       adminNews = dedupeByIdOrTitle([...fsNews, ...serverNews]);
-
       const mergedMedia = dedupeByIdOrTitle([...fsMedia, ...serverMedia]);
       mediaResources = mergedMedia.length ? mergedMedia : DEFAULT_MEDIA;
 
       renderCertificates();
       renderNews();
       renderMedia();
+    }
+
+    async function loadAllData() {
+      const serverCerts = [];
+      const serverNews = [];
+      const serverMedia = [];
+      let serverDone = false;
+
+      const serverPromise = (async () => {
+        try {
+          const resp = await fetchWithTimeout('/api/hub-data', { cache: 'no-store' }, 5000);
+          if (resp.ok) {
+            const d = await resp.json();
+            if (Array.isArray(d.certificates)) serverCerts.push(...d.certificates);
+            if (Array.isArray(d.newsItems)) serverNews.push(...d.newsItems);
+            if (Array.isArray(d.mediaResources)) serverMedia.push(...d.mediaResources);
+            serverDone = true;
+            // Paint server data immediately so Chrome displays content without waiting on cloud CDN
+            applyMergedHubData([], serverCerts, [], serverNews, [], serverMedia);
+          }
+        } catch {
+          // Express backend optional on static Vercel deploy
+        }
+      })();
+
+      const fsCerts = [];
+      const fsNews = [];
+      const fsMedia = [];
+
+      const firestorePromise = (async () => {
+        try {
+          const fb = await import('/assets/js/firebase-client.js');
+          const { db } = await fb.initFirebase();
+          const runQuery = (q) => (fb.withTimeout ? fb.withTimeout(fb.getDocs(q), 8000, 'Firestore query') : fb.getDocs(q));
+          const [certSnap, newsSnap, mediaSnap] = await Promise.all([
+            runQuery(fb.query(fb.collection(db, 'certificates'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
+            runQuery(fb.query(fb.collection(db, 'newsItems'), fb.orderBy('createdAt', 'desc'), fb.limit(50))),
+            runQuery(fb.query(fb.collection(db, 'mediaResources'), fb.orderBy('createdAt', 'desc'), fb.limit(50)))
+          ]);
+          certSnap.forEach((docSnap) => fsCerts.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
+          newsSnap.forEach((docSnap) => fsNews.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
+          mediaSnap.forEach((docSnap) => fsMedia.push({ id: docSnap.id, ...docSnap.data(), fromFirestore: true }));
+        } catch {
+          // Graceful fallback when Firestore collections are empty or offline
+        }
+      })();
+
+      await Promise.all([serverPromise, firestorePromise]);
+
+      if (!serverDone || fsCerts.length || fsNews.length || fsMedia.length) {
+        applyMergedHubData(fsCerts, serverCerts, fsNews, serverNews, fsMedia, serverMedia);
+      }
     }
 
     function renderCertificates() {
@@ -430,6 +454,8 @@
           img.className = 'certificate-custom-img';
           img.src = cert.imageUrl.trim();
           img.alt = cert.title || 'Certificate';
+          img.loading = 'lazy';
+          img.decoding = 'async';
           frame.appendChild(img);
         }
 
@@ -633,6 +659,8 @@
           const img = document.createElement('img');
           img.src = safeUrl;
           img.alt = item.title || 'Pictorial presentation';
+          img.loading = 'lazy';
+          img.decoding = 'async';
           preview.appendChild(img);
         } else {
           const linkBox = document.createElement('a');
@@ -790,45 +818,130 @@
           }
           return;
         }
+        const safeUrl = /^(\/uploads\/|https?:\/\/)/i.test(imgUrl) ? imgUrl.slice(0, 1000) : '';
+        if (imgUrl && !safeUrl) {
+          if (inlineCertStatus) {
+            inlineCertStatus.style.color = '#dc2626';
+            inlineCertStatus.textContent = 'Certificate picture URL must start with https:// or http://.';
+          }
+          return;
+        }
+
+        const submitBtn = inlineCertForm.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
         if (inlineCertStatus) {
           inlineCertStatus.style.color = '#475569';
-          inlineCertStatus.textContent = 'Saving certificate...';
+          inlineCertStatus.textContent = 'Publishing certificate...';
         }
         const fd = new FormData();
         fd.append('recipientName', recipientVal);
         fd.append('title', titleVal);
         fd.append('category', categoryVal);
         fd.append('description', descVal);
-        if (imgUrl) fd.append('imageUrl', imgUrl);
+        if (safeUrl) fd.append('imageUrl', safeUrl);
         if (file) fd.append('certificateImage', file);
 
+        let serverOk = false;
+        let serverStatus = 0;
+        let serverError = '';
+        let resData = {};
         try {
-          const resp = await fetch('/api/certificates', {
-            method: 'POST',
-            headers: buildAdminHeaders(),
-            credentials: 'same-origin',
-            body: fd
-          });
-          const resData = await resp.json().catch(() => ({}));
-          if (!resp.ok) {
-            if (inlineCertStatus) {
-              inlineCertStatus.style.color = '#dc2626';
-              inlineCertStatus.textContent = resData.error || 'Failed to save certificate.';
-            }
-            return;
+          const resp = await fetchWithTimeout(
+            '/api/certificates',
+            {
+              method: 'POST',
+              headers: buildAdminHeaders(),
+              credentials: 'same-origin',
+              body: fd
+            },
+            15000
+          );
+          serverStatus = resp.status;
+          resData = await resp.json().catch(() => ({}));
+          if (resp.ok) {
+            serverOk = true;
+          } else {
+            serverError = resData.error || '';
           }
-          inlineCertForm.reset();
+        } catch {
+          serverError = 'Unable to reach server upload endpoint.';
+        }
+
+        if (!serverOk && (serverStatus === 400 || serverStatus === 413)) {
+          if (submitBtn) submitBtn.disabled = false;
           if (inlineCertStatus) {
+            inlineCertStatus.style.color = '#dc2626';
+            inlineCertStatus.textContent = serverError || 'Invalid certificate details.';
+          }
+          return;
+        }
+
+        let syncedToCloud = false;
+        let cloudErrMsg = '';
+        let hasCloudAuth = false;
+        try {
+          const fb = await import('/assets/js/firebase-client.js');
+          const { auth, db } = await fb.initFirebase();
+          if (auth && auth.currentUser) {
+            hasCloudAuth = true;
+            const certId =
+              serverOk && resData.item && resData.item.id
+                ? String(resData.item.id).replace(/[^a-zA-Z0-9_-]/g, '')
+                : fb.makeValidDocId('cert');
+            const cloudImageUrl =
+              serverOk && resData.item && resData.item.imageUrl
+                ? String(resData.item.imageUrl).slice(0, 1000)
+                : safeUrl;
+            await fb.setDoc(fb.doc(db, 'certificates', certId), {
+              recipientName: String(recipientVal).slice(0, 120),
+              title: String(titleVal || 'Certificate of Completion').slice(0, 150),
+              description: String(descVal).slice(0, 500),
+              category: String(categoryVal || 'Cybersecurity & Digital Skills').slice(0, 80),
+              imageUrl: cloudImageUrl,
+              issuedDate: new Date().toISOString().split('T')[0],
+              ownerId: auth.currentUser.uid,
+              createdAt: fb.serverTimestamp()
+            });
+            syncedToCloud = true;
+          }
+        } catch (fsErr) {
+          cloudErrMsg = 'Firestore sync failed (check your authorized Google team account).';
+          console.warn('Certificate cloud sync notice:', fsErr && fsErr.code ? fsErr.code : fsErr);
+        }
+
+        if (submitBtn) submitBtn.disabled = false;
+
+        if (!serverOk && !syncedToCloud) {
+          if (inlineCertStatus) {
+            inlineCertStatus.style.color = '#dc2626';
+            if (hasCloudAuth) {
+              inlineCertStatus.textContent = cloudErrMsg || serverError || 'Failed to save certificate.';
+            } else if (serverStatus === 404 || serverStatus === 405 || !serverStatus) {
+              inlineCertStatus.textContent =
+                'Open Team Workspace and click Connect Cloud Sync to publish certificates on Vercel/cloud.';
+            } else {
+              inlineCertStatus.textContent = serverError || 'Failed to save certificate.';
+            }
+          }
+          return;
+        }
+
+        const localFileSkipped = Boolean(!serverOk && file && !safeUrl);
+        inlineCertForm.reset();
+        if (inlineCertStatus) {
+          if (syncedToCloud && localFileSkipped) {
+            inlineCertStatus.style.color = '#d97706';
+            inlineCertStatus.textContent =
+              'Certificate published live to Firestore! Paste an HTTPS image link to display a picture on Vercel.';
+          } else if (syncedToCloud) {
+            inlineCertStatus.style.color = '#059669';
+            inlineCertStatus.textContent = 'Certificate published and synced live to Firestore!';
+          } else {
             inlineCertStatus.style.color = '#059669';
             inlineCertStatus.textContent = 'Certificate added with recipient name at the bottom!';
           }
-          await loadAllData();
-        } catch {
-          if (inlineCertStatus) {
-            inlineCertStatus.style.color = '#dc2626';
-            inlineCertStatus.textContent = 'Network error saving certificate.';
-          }
         }
+        await loadAllData();
       });
     }
 
@@ -893,8 +1006,7 @@
       });
     }
 
-    await checkAdminSession();
-    await loadAllData();
+    await Promise.allSettled([checkAdminSession(), loadAllData()]);
 
     const params = new URLSearchParams(window.location.search);
     const sharedCertId = String(params.get('cert') || '').replace(/[^a-zA-Z0-9_-]/g, '');

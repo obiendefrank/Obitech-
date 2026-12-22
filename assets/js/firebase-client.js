@@ -33,10 +33,40 @@ export const OperationType = Object.freeze({
 
 let cachedPromise = null;
 
+export function withTimeout(promise, ms, label) {
+  let timer = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error((label || 'Request') + ' timed out after ' + ms + 'ms'));
+    }, ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
+export function formatFirestoreActionError(err, fallback) {
+  const code = err && err.code ? String(err.code) : '';
+  const msg = err && err.message ? String(err.message) : '';
+  if (code === 'permission-denied' || /permission[-_ ]denied|missing or insufficient permissions/i.test(msg)) {
+    return 'Permission denied by Firestore rules. Sign in to Cloud Sync with your authorized Google team account and try again.';
+  }
+  if (code === 'resource-exhausted' || /quota/i.test(msg)) {
+    return 'Cloud storage quota reached. Quotas reset daily at midnight Pacific Time, or review usage in Firebase Console.';
+  }
+  if (code === 'unavailable' || /offline|network|timed out/i.test(msg)) {
+    return 'Unable to reach Firestore right now. Check your internet connection and try again.';
+  }
+  if (code === 'invalid-argument') {
+    return 'Some certificate details were rejected by cloud validation. Check field lengths and try again.';
+  }
+  return fallback || 'Could not complete the cloud operation. Please try again.';
+}
+
 export async function initFirebase() {
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
-    const response = await fetch('/firebase-applet-config.json');
+    const response = await withTimeout(fetch('/firebase-applet-config.json'), 5000, 'Firebase config');
     if (!response.ok) {
       throw new Error('Failed to load /firebase-applet-config.json');
     }
@@ -48,7 +78,7 @@ export async function initFirebase() {
     try {
       db = initializeFirestore(
         app,
-        { experimentalForceLongPolling: true },
+        { experimentalAutoDetectLongPolling: true },
         cfg.firestoreDatabaseId || '(default)'
       );
     } catch {
@@ -58,17 +88,20 @@ export async function initFirebase() {
     const googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-    // Non-blocking connection validation
-    try {
-      await getDocFromServer(doc(db, 'test', 'connection'));
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('the client is offline')) {
-        console.warn('Firestore SDK initializing over REST fallback when needed.');
-      }
-    }
+    // Non-blocking background connection probe (never stalls initial page queries in Chrome)
+    setTimeout(() => {
+      getDocFromServer(doc(db, 'test', 'connection')).catch((error) => {
+        if (error instanceof Error && error.message.includes('the client is offline')) {
+          console.warn('Firestore SDK initializing over REST fallback when needed.');
+        }
+      });
+    }, 0);
 
     return { app, auth, db, googleProvider, cfg };
-  })();
+  })().catch((err) => {
+    cachedPromise = null;
+    throw err;
+  });
   return cachedPromise;
 }
 

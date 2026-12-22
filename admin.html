@@ -11,6 +11,11 @@
     <meta name="twitter:title" content="Team Workspace | OBITECH-HUB">
     <meta name="twitter:description" content="OBITECH-HUB Team Workspace for certificates, newsroom updates, educational videos, and inquiries.">
     <meta name="twitter:image" content="https://obitech-hub.vercel.app/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="modulepreload" href="/assets/js/firebase-client.js">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <title>Team Workspace | OBITECH-HUB</title>
@@ -407,7 +412,7 @@
                 <input type="file" id="admin-cert-file" accept="image/png,image/jpeg,image/webp,image/gif">
               </div>
               <div class="col-md-6">
-                <label for="admin-cert-image" class="form-label" style="font-size: 13px; font-weight: 600;">Or Certificate Picture URL (Optional https://)</label>
+                <label for="admin-cert-image" class="form-label" style="font-size: 13px; font-weight: 600;">Or Certificate Picture URL (HTTPS — recommended for Vercel)</label>
                 <input type="url" id="admin-cert-image" placeholder="https://example.com/certificate.png" maxlength="1000">
               </div>
               <div class="col-12">
@@ -656,7 +661,7 @@
   <script src="/assets/js/custom.js"></script>
   <script src="/assets/js/form-guard.js?v=20261215" defer></script>
   <script src="/assets/js/site-controls.js?v=20261229" defer></script>
-  <script src="/assets/js/admin-dashboard.js?v=20261229" defer></script>
+  <script src="/assets/js/admin-dashboard.js?v=20261230" defer></script>
 </body>
 
 </html>

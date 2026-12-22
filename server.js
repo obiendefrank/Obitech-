@@ -1808,11 +1808,24 @@ app.use((req, res, next) => {
   return next();
 });
 
-app.use('/uploads', express.static(UPLOADS_DIR));
+app.use('/uploads', express.static(UPLOADS_DIR, {
+  maxAge: '1d',
+  etag: true
+}));
 
 app.use(express.static(ROOT_DIR, {
   extensions: ['html'],
-  index: 'index.html'
+  index: 'index.html',
+  setHeaders: (res, filePath) => {
+    const normalized = String(filePath || '').replace(/\\/g, '/');
+    if (/\.html$/i.test(normalized)) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (/\/vendor\//i.test(normalized) || /\.(woff2?|ttf|otf|eot)$/i.test(normalized)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    } else if (/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(normalized)) {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+  }
 }));
 
 app.use((req, res) => {

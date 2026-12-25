@@ -39,6 +39,8 @@
     const img = document.createElement('img');
     img.src = isSafeAssetUrl(srv.image) ? srv.image.trim() : 'assets/images/web_security_services.svg';
     img.alt = srv.imageAlt || srv.title || 'OBITECH-HUB service';
+    img.loading = 'lazy';
+    img.decoding = 'async';
     img.setAttribute('referrerpolicy', 'no-referrer');
     img.addEventListener('load', reflowLayout);
     thumbLink.appendChild(img);
@@ -148,9 +150,12 @@
     });
 
     const customToAdd = combinedList.filter((s) => !existingIds.has(s.id));
-    for (let i = customToAdd.length - 1; i >= 0; i--) {
-      const cardCol = buildServiceCard(customToAdd[i], reflowIsotope);
-      gridEl.insertBefore(cardCol, gridEl.firstChild);
+    if (customToAdd.length) {
+      const frag = document.createDocumentFragment();
+      customToAdd.forEach((srv) => {
+        frag.appendChild(buildServiceCard(srv, reflowIsotope));
+      });
+      gridEl.insertBefore(frag, gridEl.firstChild);
     }
 
     reflowIsotope();

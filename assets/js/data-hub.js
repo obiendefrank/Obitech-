@@ -437,6 +437,7 @@
         return;
       }
 
+      const certsFrag = document.createDocumentFragment();
       certificates.forEach((cert) => {
         const col = document.createElement('div');
         col.className = 'col-lg-4 col-md-6';
@@ -541,8 +542,9 @@
         card.appendChild(frame);
         card.appendChild(body);
         col.appendChild(card);
-        certsGrid.appendChild(col);
+        certsFrag.appendChild(col);
       });
+      certsGrid.appendChild(certsFrag);
     }
 
     function renderNews() {
@@ -572,6 +574,7 @@
         return;
       }
 
+      const newsFrag = document.createDocumentFragment();
       list.forEach((item) => {
         const col = document.createElement('div');
         col.className = 'col-lg-6';
@@ -605,8 +608,9 @@
         card.appendChild(top);
         card.appendChild(footer);
         col.appendChild(card);
-        newsGrid.appendChild(col);
+        newsFrag.appendChild(col);
       });
+      newsGrid.appendChild(newsFrag);
     }
 
     function renderMedia() {
@@ -632,6 +636,28 @@
         return;
       }
 
+      const lazyVideoObserver = typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(
+            function (entries, observer) {
+              entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                const videoEl = entry.target;
+                const pendingSrc = videoEl.getAttribute('data-src');
+                if (pendingSrc && !videoEl.querySelector('source')) {
+                  const source = document.createElement('source');
+                  source.src = pendingSrc;
+                  videoEl.appendChild(source);
+                  videoEl.preload = 'metadata';
+                  videoEl.load();
+                }
+                observer.unobserve(videoEl);
+              });
+            },
+            { rootMargin: '250px 0px' }
+          )
+        : null;
+
+      const mediaFrag = document.createDocumentFragment();
       filtered.forEach((item) => {
         const col = document.createElement('div');
         col.className = 'col-lg-4 col-md-6';
@@ -650,10 +676,16 @@
         if (item.mediaType === 'video' && safeUrl) {
           const video = document.createElement('video');
           video.controls = true;
-          video.preload = 'metadata';
-          const source = document.createElement('source');
-          source.src = safeUrl;
-          video.appendChild(source);
+          video.playsInline = true;
+          video.preload = 'none';
+          if (lazyVideoObserver) {
+            video.setAttribute('data-src', safeUrl);
+            lazyVideoObserver.observe(video);
+          } else {
+            const source = document.createElement('source');
+            source.src = safeUrl;
+            video.appendChild(source);
+          }
           preview.appendChild(video);
         } else if (safeUrl && !isPdf) {
           const img = document.createElement('img');
@@ -744,8 +776,9 @@
         card.appendChild(preview);
         card.appendChild(body);
         col.appendChild(card);
-        mediaGrid.appendChild(col);
+        mediaFrag.appendChild(col);
       });
+      mediaGrid.appendChild(mediaFrag);
     }
 
     // News tab clicks

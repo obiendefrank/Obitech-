@@ -2691,6 +2691,7 @@ responsive
   padding: 36px;
   margin-bottom: 36px;
   box-shadow: 0 15px 38px rgba(15, 23, 42, 0.14);
+  contain: layout style;
 }
 
 .hub-section-header {
@@ -2740,6 +2741,9 @@ responsive
   display: flex;
   flex-direction: column;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 380px;
+  contain: layout style paint;
 }
 
 .certificate-frame {
@@ -2757,6 +2761,7 @@ responsive
 
 .certificate-frame img.certificate-custom-img {
   width: 100%;
+  aspect-ratio: 16 / 10;
   max-height: 250px;
   object-fit: contain;
   background: rgba(15, 23, 42, 0.85);
@@ -2840,7 +2845,7 @@ responsive
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .news-tab-btn.is-active,
@@ -2860,6 +2865,9 @@ responsive
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+  contain: layout style paint;
 }
 
 .news-card-tag {
@@ -2899,6 +2907,9 @@ responsive
   height: 100%;
   display: flex;
   flex-direction: column;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 380px;
+  contain: layout style paint;
 }
 
 .media-preview {
@@ -3696,7 +3707,7 @@ html.obi-dark .hub-icon-btn.is-copied {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .admin-tab-btn:hover {
@@ -3716,6 +3727,7 @@ html.obi-dark .hub-icon-btn.is-copied {
 
 .admin-tab-panel.is-active {
   display: block;
+  contain: layout style;
 }
 
 .cloud-sync-banner {
@@ -3772,7 +3784,7 @@ html.obi-dark .hub-icon-btn.is-copied {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .admin-btn-export:hover {

@@ -825,6 +825,7 @@
         return;
       }
 
+      const serviceFrag = document.createDocumentFragment();
       services.forEach((srv) => {
         const col = document.createElement('div');
         col.className = 'col-md-6';
@@ -839,6 +840,8 @@
           const thumb = document.createElement('img');
           thumb.src = srv.image.trim();
           thumb.alt = srv.title || 'Service image';
+          thumb.loading = 'lazy';
+          thumb.decoding = 'async';
           thumb.style.width = '100%';
           thumb.style.height = '130px';
           thumb.style.objectFit = 'cover';
@@ -931,8 +934,9 @@
         box.appendChild(summaryP);
         box.appendChild(actions);
         col.appendChild(box);
-        serviceList.appendChild(col);
+        serviceFrag.appendChild(col);
       });
+      serviceList.appendChild(serviceFrag);
     }
 
     function renderCertList(certs) {
@@ -946,6 +950,7 @@
         return;
       }
 
+      const certFrag = document.createDocumentFragment();
       certs.forEach((cert) => {
         const col = document.createElement('div');
         col.className = 'col-md-6';
@@ -1066,8 +1071,9 @@
         box.appendChild(desc);
         box.appendChild(actions);
         col.appendChild(box);
-        certList.appendChild(col);
+        certFrag.appendChild(col);
       });
+      certList.appendChild(certFrag);
     }
 
     function renderNewsList(news) {
@@ -1081,6 +1087,7 @@
         return;
       }
 
+      const newsFrag = document.createDocumentFragment();
       news.forEach((item) => {
         const col = document.createElement('div');
         col.className = 'col-md-6';
@@ -1158,8 +1165,9 @@
         box.appendChild(p);
         box.appendChild(actions);
         col.appendChild(box);
-        newsList.appendChild(col);
+        newsFrag.appendChild(col);
       });
+      newsList.appendChild(newsFrag);
     }
 
     function renderMediaList(media) {
@@ -1173,6 +1181,7 @@
         return;
       }
 
+      const mediaFrag = document.createDocumentFragment();
       media.forEach((item) => {
         const col = document.createElement('div');
         col.className = 'col-md-6';
@@ -1267,8 +1276,9 @@
         box.appendChild(p);
         box.appendChild(actions);
         col.appendChild(box);
-        mediaList.appendChild(col);
+        mediaFrag.appendChild(col);
       });
+      mediaList.appendChild(mediaFrag);
     }
 
     async function loadFirestoreMessages() {

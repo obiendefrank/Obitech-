@@ -13,7 +13,7 @@
 
 @keyframes shukaChini {
     0% {
-        top: -100px;
+        transform: translate3d(0, -120px, 0);
         opacity: 0;
     }
     10% {
@@ -23,7 +23,7 @@
         opacity: 0.4;
     }
     100% {
-        top: 100vh;
+        transform: translate3d(0, 110vh, 0);
         opacity: 0;
     }
 }
@@ -31,75 +31,89 @@
 
 @keyframes kudondokaMaua {
     0% {
-        transform: translateY(-20px) translateX(0) rotate(0deg) scale(0.8);
+        transform: translate3d(0, -24px, 0) rotate(0deg) scale(0.8);
         opacity: 0;
     }
     10% {
         opacity: 0.8;
     }
     50% {
-        transform: translateY(50vh) translateX(30px) rotate(180deg) scale(1.1);
+        transform: translate3d(30px, 50vh, 0) rotate(180deg) scale(1.1);
     }
     100% {
-        transform: translateY(105vh) translateX(-20px) rotate(360deg) scale(0.6);
+        transform: translate3d(-20px, 108vh, 0) rotate(360deg) scale(0.6);
         opacity: 0;
     }
 }
 
 
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     color: #f8fafc;
     min-height: 100vh;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     margin: 0;
-    padding: 20px;
+    padding: 54px 20px 20px;
+    box-sizing: border-box;
     background-attachment: fixed;
-    overflow: hidden; 
+    overflow: hidden;
     position: relative;
-    
     animation: badiliRangi 12s ease-in-out infinite;
+}
+
+.obi-bg-layer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+    contain: strict;
 }
 
 .obitech-hub {
     position: absolute;
-    top: -100px;
+    top: 0;
     font-size: 2rem;
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 5px;
-    pointer-events: none; 
+    pointer-events: none;
     white-space: nowrap;
-    z-index: 1;
+    will-change: transform, opacity;
     animation: shukaChini linear infinite;
 }
 
-.obitech-hub:nth-child(1) { left: 10%; color: #06b6d4; text-shadow: 0 0 10px #06b6d4; animation-duration: 9s; animation-delay: 0s; }
-.obitech-hub:nth-child(2) { left: 35%; color: #ec4899; text-shadow: 0 0 10px #ec4899; animation-duration: 14s; animation-delay: 3s; }
-.obitech-hub:nth-child(3) { left: 55%; color: #06b6d4; text-shadow: 0 0 10px #06b6d4; animation-duration: 11s; animation-delay: 1s; }
-.obitech-hub:nth-child(4) { left: 80%; color: #ec4899; text-shadow: 0 0 10px #ec4899; animation-duration: 16s; animation-delay: 5s; }
+.obi-bg-layer .obitech-hub:nth-child(1) { left: 10%; color: #06b6d4; text-shadow: 0 0 10px #06b6d4; animation-duration: 9s; animation-delay: 0s; }
+.obi-bg-layer .obitech-hub:nth-child(2) { left: 35%; color: #ec4899; text-shadow: 0 0 10px #ec4899; animation-duration: 14s; animation-delay: 3s; }
+.obi-bg-layer .obitech-hub:nth-child(3) { left: 55%; color: #06b6d4; text-shadow: 0 0 10px #06b6d4; animation-duration: 11s; animation-delay: 1s; }
+.obi-bg-layer .obitech-hub:nth-child(4) { left: 80%; color: #ec4899; text-shadow: 0 0 10px #ec4899; animation-duration: 16s; animation-delay: 5s; }
 
-#particles-container {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
+#particles-container,
+.particles-container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
     z-index: 2;
     overflow: hidden;
+    contain: strict;
 }
 
 
 .kimondo {
     position: absolute;
     top: -20px;
-    border-radius: 50% 0 50% 50%; 
+    border-radius: 50% 0 50% 50%;
     pointer-events: none;
     box-shadow: 0 4px 10px rgba(236, 72, 153, 0.3);
     transform-origin: center;
+    will-change: transform, opacity;
 }
 
 .container-siri {
@@ -179,18 +193,29 @@ body {
 .logo-siri::after {
     content: '';
     position: absolute;
-    top: 5px; 
-    left: 5px;
-    right: 5px;
-    bottom: 5px;
+    inset: 5px;
     border-radius: 50%;
-    background-image: url('logo.png');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-color: #0f172a; 
-    transform: rotate(0deg); 
+    background-color: #0f172a;
     z-index: 2;
+}
+
+.logo-siri-img {
+    position: absolute;
+    inset: 5px;
+    width: calc(100% - 10px);
+    height: calc(100% - 10px);
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    z-index: 3;
+}
+
+.actions-siri {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
 }
 
 
@@ -214,6 +239,7 @@ p {
 
 
 .btn-siri {
+    box-sizing: border-box;
     position: relative;
     background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
     color: #0f172a;
@@ -296,6 +322,14 @@ body {
     overflow: hidden;
 }
 
+#secret-element {
+    position: fixed;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
 .obi-hp-field {
     display: none !important;
 }
@@ -333,6 +367,9 @@ body {
     .btn-siri {
         padding: 14px 36px;
         font-size: 1rem;
+    }
+    .actions-siri {
+        gap: 14px;
     }
     .legal-links {
         margin-top: 18px;
